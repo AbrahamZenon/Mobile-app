@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -20,9 +21,12 @@ import com.mad.goaltracker.R;
 import com.mad.goaltracker.adapters.GoalAdapter;
 import com.mad.goaltracker.database.DatabaseHelper;
 import com.mad.goaltracker.gamification.AchievementEventCoordinator;
+import com.mad.goaltracker.gamification.DailyQuestUiHelper;
+import com.mad.goaltracker.gamification.GamificationFeedbackHelper;
 import com.mad.goaltracker.gamification.GamificationIntegration;
 import com.mad.goaltracker.gamification.GamificationProgressEngine;
 import com.mad.goaltracker.gamification.XpLevelCalculator;
+import com.mad.goaltracker.models.DailyQuest;
 import com.mad.goaltracker.models.GamificationDashboardData;
 import com.mad.goaltracker.models.Goal;
 
@@ -35,7 +39,8 @@ import java.util.concurrent.Executors;
  * Màn hình Dashboard chính của ứng dụng GoalTracker.
  * Tích hợp toàn diện các phân hệ của Thành viên 2 (Prompt 8):
  * - Điều hướng: StatisticsActivity, GamificationActivity, NotificationSettingsActivity.
- * - Khối tóm tắt Gamification: Current Streak, Daily Quote, Badge Progress.
+ * - Thanh HUD góc trên trái: Streak (icon + số ngày), Level & thanh XP.
+ * - Khối Nhiệm vụ hằng ngày (Daily Quests) + tiến độ huy hiệu.
  * - Tự động hiển thị Achievement Dialog khi có thành tích mới sau các thao tác nghiệp vụ.
  */
 public class MainActivity extends AppCompatActivity {
@@ -52,14 +57,15 @@ public class MainActivity extends AppCompatActivity {
     private ImageButton btnStatistics;
     private ImageButton btnGamification;
     private ImageButton btnNotificationSettings;
+    private LinearLayout layoutTopHud;
+    private LinearLayout layoutDashboardQuestHeader;
+    private LinearLayout layoutDashboardDailyQuests;
     private CardView cardDashboardGamification;
     private TextView tvDashboardStreak;
     private TextView tvDashboardBadgeCount;
     private TextView tvDashboardLevel;
     private TextView tvDashboardXpText;
     private ProgressBar pbDashboardXp;
-    private TextView tvDashboardQuote;
-    private TextView tvDashboardQuoteAuthor;
     private final ExecutorService xpExecutor = Executors.newSingleThreadExecutor();
     private MaterialButton btnNavStatistics;
     private MaterialButton btnNavGamification;
@@ -98,14 +104,18 @@ public class MainActivity extends AppCompatActivity {
             GamificationProgressEngine engine = new GamificationProgressEngine(MainActivity.this, dbHelper);
             final int newLevel = engine.consumeLevelUpIfAny();
             if (newLevel > 0) {
-                final String rankTitle = XpLevelCalculator.getRankTitleForLevel(newLevel);
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed() || getSupportFragmentManager().isStateSaved()) return;
-                    if (getSupportFragmentManager().findFragmentByTag(AchievementDialogFragment.TAG) != null) return;
-                    AchievementDialogFragment dialog = AchievementDialogFragment.newLevelUpInstance(newLevel, rankTitle);
-                    dialog.show(getSupportFragmentManager(), AchievementDialogFragment.TAG);
-                });
+                showLevelUpDialog(newLevel);
             }
+        });
+    }
+
+    private void showLevelUpDialog(final int newLevel) {
+        final String rankTitle = XpLevelCalculator.getRankTitleForLevel(newLevel);
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || getSupportFragmentManager().isStateSaved()) return;
+            if (getSupportFragmentManager().findFragmentByTag(AchievementDialogFragment.TAG) != null) return;
+            AchievementDialogFragment dialog = AchievementDialogFragment.newLevelUpInstance(newLevel, rankTitle);
+            dialog.show(getSupportFragmentManager(), AchievementDialogFragment.TAG);
         });
     }
 
@@ -127,14 +137,15 @@ public class MainActivity extends AppCompatActivity {
         btnStatistics = findViewById(R.id.btnStatistics);
         btnGamification = findViewById(R.id.btnGamification);
         btnNotificationSettings = findViewById(R.id.btnNotificationSettings);
+        layoutTopHud = findViewById(R.id.layoutTopHud);
+        layoutDashboardQuestHeader = findViewById(R.id.layoutDashboardQuestHeader);
+        layoutDashboardDailyQuests = findViewById(R.id.layoutDashboardDailyQuests);
         cardDashboardGamification = findViewById(R.id.cardDashboardGamification);
         tvDashboardStreak = findViewById(R.id.tvDashboardStreak);
         tvDashboardBadgeCount = findViewById(R.id.tvDashboardBadgeCount);
         tvDashboardLevel = findViewById(R.id.tvDashboardLevel);
         tvDashboardXpText = findViewById(R.id.tvDashboardXpText);
         pbDashboardXp = findViewById(R.id.pbDashboardXp);
-        tvDashboardQuote = findViewById(R.id.tvDashboardQuote);
-        tvDashboardQuoteAuthor = findViewById(R.id.tvDashboardQuoteAuthor);
         btnNavStatistics = findViewById(R.id.btnNavStatistics);
         btnNavGamification = findViewById(R.id.btnNavGamification);
         btnNavNotifications = findViewById(R.id.btnNavNotifications);
@@ -178,6 +189,8 @@ public class MainActivity extends AppCompatActivity {
         View.OnClickListener gamificationListener = v -> startActivity(new Intent(MainActivity.this, GamificationActivity.class));
         if (btnGamification != null) btnGamification.setOnClickListener(gamificationListener);
         if (btnNavGamification != null) btnNavGamification.setOnClickListener(gamificationListener);
+        if (layoutTopHud != null) layoutTopHud.setOnClickListener(gamificationListener);
+        if (layoutDashboardQuestHeader != null) layoutDashboardQuestHeader.setOnClickListener(gamificationListener);
         if (cardDashboardGamification != null) cardDashboardGamification.setOnClickListener(gamificationListener);
 
         View.OnClickListener notifListener = v -> startActivity(new Intent(MainActivity.this, NotificationSettingsActivity.class));
@@ -201,7 +214,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Tải dữ liệu tổng quan Gamification bất đồng bộ thông qua Facade GamificationIntegration.
+     * Tải dữ liệu tổng quan Gamification bất đồng bộ: Streak, Huy hiệu, Level/XP và Daily Quests.
      */
     private void loadDashboardGamificationSummary() {
         GamificationIntegration.loadDashboardData(this, new GamificationIntegration.GamificationCallback() {
@@ -210,18 +223,10 @@ public class MainActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 if (data != null) {
                     if (tvDashboardStreak != null) {
-                        tvDashboardStreak.setText(getString(R.string.dashboard_streak_format, data.getCurrentStreak()));
+                        tvDashboardStreak.setText(data.getCurrentStreak() + " ngày");
                     }
                     if (tvDashboardBadgeCount != null) {
                         tvDashboardBadgeCount.setText(getString(R.string.dashboard_badge_format, data.getUnlockedBadgesCount(), data.getTotalBadgesCount()));
-                    }
-                    if (data.getDailyQuote() != null) {
-                        if (tvDashboardQuote != null) {
-                            tvDashboardQuote.setText(data.getDailyQuote().getContent());
-                        }
-                        if (tvDashboardQuoteAuthor != null) {
-                            tvDashboardQuoteAuthor.setText("— " + data.getDailyQuote().getAuthor());
-                        }
                     }
                 }
             }
@@ -235,16 +240,58 @@ public class MainActivity extends AppCompatActivity {
         xpExecutor.execute(() -> {
             GamificationProgressEngine engine = new GamificationProgressEngine(MainActivity.this, dbHelper);
             final XpLevelCalculator.LevelProgress lp = engine.getCurrentLevelProgress();
+            final List<DailyQuest> quests = engine.getTodayQuests();
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                if (tvDashboardLevel != null) {
-                    tvDashboardLevel.setText("Lv." + lp.getLevel() + " • " + lp.getRankTitle());
-                }
-                if (tvDashboardXpText != null) {
-                    tvDashboardXpText.setText(lp.getCurrentLevelXp() + " / " + lp.getXpForNextLevel() + " XP");
-                }
-                if (pbDashboardXp != null) {
-                    pbDashboardXp.setProgress(lp.getProgressPercent());
+                bindLevelProgressUi(lp);
+                DailyQuestUiHelper.renderQuests(
+                        MainActivity.this,
+                        layoutDashboardDailyQuests,
+                        R.layout.item_dashboard_daily_quest,
+                        quests,
+                        MainActivity.this::handleClaimQuest
+                );
+            });
+        });
+    }
+
+    private void bindLevelProgressUi(XpLevelCalculator.LevelProgress lp) {
+        if (lp == null) return;
+        if (tvDashboardLevel != null) {
+            tvDashboardLevel.setText("Lv." + lp.getLevel() + " • " + lp.getRankTitle());
+        }
+        if (tvDashboardXpText != null) {
+            tvDashboardXpText.setText(lp.getCurrentLevelXp() + "/" + lp.getXpForNextLevel() + " XP");
+        }
+        if (pbDashboardXp != null) {
+            pbDashboardXp.setProgress(lp.getProgressPercent());
+        }
+    }
+
+    private void handleClaimQuest(final DailyQuest quest, final View anchorView) {
+        xpExecutor.execute(() -> {
+            GamificationProgressEngine engine = new GamificationProgressEngine(MainActivity.this, dbHelper);
+            if (!engine.claimQuestReward(quest)) return;
+
+            final XpLevelCalculator.LevelProgress updatedLevel = engine.getCurrentLevelProgress();
+            final int newLevelUp = engine.consumeLevelUpIfAny();
+            final List<DailyQuest> updatedQuests = engine.getTodayQuests();
+
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                GamificationFeedbackHelper.playTaskCompleteFeedback(
+                        MainActivity.this, anchorView, quest.getRewardXp(), newLevelUp > 0
+                );
+                bindLevelProgressUi(updatedLevel);
+                DailyQuestUiHelper.renderQuests(
+                        MainActivity.this,
+                        layoutDashboardDailyQuests,
+                        R.layout.item_dashboard_daily_quest,
+                        updatedQuests,
+                        MainActivity.this::handleClaimQuest
+                );
+                if (newLevelUp > 0) {
+                    showLevelUpDialog(newLevelUp);
                 }
             });
         });
