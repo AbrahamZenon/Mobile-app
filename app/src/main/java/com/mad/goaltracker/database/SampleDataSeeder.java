@@ -137,6 +137,11 @@ public final class SampleDataSeeder {
             GamificationManager gamificationManager = new GamificationManager(new DatabaseGamificationDataSource(dbHelper));
             gamificationManager.evaluateAndUnlockBadges();
 
+            // Ghi nhận Level ban đầu (Lv.4) làm mốc so sánh để khi người dùng tick thêm 1 task -> lên Lv.5 sẽ bật chúc mừng Level Up
+            com.mad.goaltracker.gamification.GamificationProgressEngine progressEngine =
+                    new com.mad.goaltracker.gamification.GamificationProgressEngine(context, dbHelper);
+            progressEngine.syncInitialLevelBaseline();
+
             prefs.edit().putBoolean(KEY_SEEDED_V1, true).apply();
         } finally {
             dbHelper.close();

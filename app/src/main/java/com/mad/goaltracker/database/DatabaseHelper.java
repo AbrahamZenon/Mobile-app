@@ -733,6 +733,87 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     /**
+     * Tính tổng XP từ các nhiệm vụ đã hoàn thành dựa trên mức độ ưu tiên:
+     * Cao = 35 XP, Trung bình = 20 XP, Thấp = 10 XP.
+     */
+    public int getCompletedTasksXp() {
+        int totalXp = 0;
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery(
+                "SELECT " + COLUMN_TASK_PRIORITY + ", COUNT(*) FROM " + TABLE_TASKS +
+                        " WHERE " + COLUMN_TASK_IS_COMPLETED + " = 1 GROUP BY " + COLUMN_TASK_PRIORITY,
+                null
+        );
+        if (cursor != null) {
+            while (cursor.moveToNext()) {
+                String priority = cursor.getString(0);
+                int count = cursor.getInt(1);
+                totalXp += getXpForTaskPriority(priority) * count;
+            }
+            cursor.close();
+        }
+        db.close();
+        return totalXp;
+    }
+
+    public static int getXpForTaskPriority(String priority) {
+        if ("Cao".equalsIgnoreCase(priority)) return 35;
+        if ("Trung bình".equalsIgnoreCase(priority)) return 20;
+        return 10;
+    }
+
+    public int getCompletedTasksCountByDate(String dateYmd) {
+        if (dateYmd == null || dateYmd.trim().isEmpty()) return 0;
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery(
+                "SELECT COUNT(*) FROM " + TABLE_TASKS +
+                        " WHERE " + COLUMN_TASK_IS_COMPLETED + " = 1 AND substr(" + COLUMN_TASK_COMPLETED_AT + ", 1, 10) = ?",
+                new String[]{dateYmd.trim()}
+        );
+        int count = 0;
+        if (cursor != null) {
+            if (cursor.moveToFirst()) count = cursor.getInt(0);
+            cursor.close();
+        }
+        db.close();
+        return count;
+    }
+
+    public int getCompletedHighPriorityTasksCountByDate(String dateYmd) {
+        if (dateYmd == null || dateYmd.trim().isEmpty()) return 0;
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery(
+                "SELECT COUNT(*) FROM " + TABLE_TASKS +
+                        " WHERE " + COLUMN_TASK_IS_COMPLETED + " = 1 AND " + COLUMN_TASK_PRIORITY + " = 'Cao'" +
+                        " AND substr(" + COLUMN_TASK_COMPLETED_AT + ", 1, 10) = ?",
+                new String[]{dateYmd.trim()}
+        );
+        int count = 0;
+        if (cursor != null) {
+            if (cursor.moveToFirst()) count = cursor.getInt(0);
+            cursor.close();
+        }
+        db.close();
+        return count;
+    }
+
+    public int getJournalsCountByDate(String dateYmd) {
+        if (dateYmd == null || dateYmd.trim().isEmpty()) return 0;
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery(
+                "SELECT COUNT(*) FROM " + TABLE_JOURNALS + " WHERE " + COLUMN_JOURNAL_DATE + " = ?",
+                new String[]{dateYmd.trim()}
+        );
+        int count = 0;
+        if (cursor != null) {
+            if (cursor.moveToFirst()) count = cursor.getInt(0);
+            cursor.close();
+        }
+        db.close();
+        return count;
+    }
+
+    /**
      * Lấy danh sách hợp nhất tất cả các ngày có hoạt động thực tế (Journal hoặc Task hoàn thành)
      * Định dạng yyyy-MM-dd, sắp xếp giảm dần
      */

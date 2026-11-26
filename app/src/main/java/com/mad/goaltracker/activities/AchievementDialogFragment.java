@@ -42,9 +42,12 @@ public class AchievementDialogFragment extends DialogFragment {
     private static final String ARG_MODE = "arg_mode";
     private static final String ARG_BADGES = "arg_badges";
     private static final String ARG_SINGLE_BADGE = "arg_single_badge";
+    private static final String ARG_NEW_LEVEL = "arg_new_level";
+    private static final String ARG_RANK_TITLE = "arg_rank_title";
 
     public static final int MODE_CELEBRATION = 1;
     public static final int MODE_DETAIL = 2;
+    public static final int MODE_LEVEL_UP = 3;
 
     private boolean isAcknowledged = false;
 
@@ -68,6 +71,19 @@ public class AchievementDialogFragment extends DialogFragment {
         Bundle args = new Bundle();
         args.putInt(ARG_MODE, MODE_DETAIL);
         args.putSerializable(ARG_SINGLE_BADGE, badge);
+        fragment.setArguments(args);
+        return fragment;
+    }
+
+    /**
+     * Tạo Dialog chúc mừng Lên Cấp (Level Up!) với pháo giấy Confetti.
+     */
+    public static AchievementDialogFragment newLevelUpInstance(int newLevel, String rankTitle) {
+        AchievementDialogFragment fragment = new AchievementDialogFragment();
+        Bundle args = new Bundle();
+        args.putInt(ARG_MODE, MODE_LEVEL_UP);
+        args.putInt(ARG_NEW_LEVEL, newLevel);
+        args.putString(ARG_RANK_TITLE, rankTitle);
         fragment.setArguments(args);
         return fragment;
     }
@@ -135,6 +151,39 @@ public class AchievementDialogFragment extends DialogFragment {
             populateBadgeRows(layoutBadgeItemsContainer, badges);
 
             // Hiệu ứng ăn mừng kiểu Duolingo: Confetti burst + nảy lò xo
+            if (confettiView != null) {
+                confettiView.startBurst();
+            }
+            if (layoutDialogCard != null) {
+                layoutDialogCard.setScaleX(0.86f);
+                layoutDialogCard.setScaleY(0.86f);
+                layoutDialogCard.animate()
+                        .scaleX(1.0f)
+                        .scaleY(1.0f)
+                        .setDuration(350)
+                        .setInterpolator(new OvershootInterpolator(1.4f))
+                        .start();
+            }
+            ivDialogHeaderIcon.setScaleX(0.5f);
+            ivDialogHeaderIcon.setScaleY(0.5f);
+            ivDialogHeaderIcon.animate()
+                    .scaleX(1.0f)
+                    .scaleY(1.0f)
+                    .setDuration(500)
+                    .setInterpolator(new OvershootInterpolator(2.2f))
+                    .start();
+
+        } else if (mode == MODE_LEVEL_UP) {
+            int newLevel = args.getInt(ARG_NEW_LEVEL, 2);
+            String rankTitle = args.getString(ARG_RANK_TITLE, "Bền Bỉ");
+
+            ivDialogHeaderIcon.setImageResource(R.drawable.ic_badge_conquer);
+            tvDialogTitle.setText("CHÚC MỪNG LÊN CẤP! LEVEL " + newLevel);
+            tvDialogSubtitle.setText("Bạn đã thăng hạng danh hiệu: " + rankTitle + "!");
+            tvDialogSubtitle.setTextColor(Color.parseColor("#58A700"));
+            btnDialogDismiss.setText(R.string.btn_dialog_awesome);
+
+            layoutBadgeItemsContainer.removeAllViews();
             if (confettiView != null) {
                 confettiView.startBurst();
             }

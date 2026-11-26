@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -20,11 +21,15 @@ import com.mad.goaltracker.adapters.GoalAdapter;
 import com.mad.goaltracker.database.DatabaseHelper;
 import com.mad.goaltracker.gamification.AchievementEventCoordinator;
 import com.mad.goaltracker.gamification.GamificationIntegration;
+import com.mad.goaltracker.gamification.GamificationProgressEngine;
+import com.mad.goaltracker.gamification.XpLevelCalculator;
 import com.mad.goaltracker.models.GamificationDashboardData;
 import com.mad.goaltracker.models.Goal;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Màn hình Dashboard chính của ứng dụng GoalTracker.
@@ -50,8 +55,12 @@ public class MainActivity extends AppCompatActivity {
     private CardView cardDashboardGamification;
     private TextView tvDashboardStreak;
     private TextView tvDashboardBadgeCount;
+    private TextView tvDashboardLevel;
+    private TextView tvDashboardXpText;
+    private ProgressBar pbDashboardXp;
     private TextView tvDashboardQuote;
     private TextView tvDashboardQuoteAuthor;
+    private final ExecutorService xpExecutor = Executors.newSingleThreadExecutor();
     private MaterialButton btnNavStatistics;
     private MaterialButton btnNavGamification;
     private MaterialButton btnNavNotifications;
@@ -78,7 +87,32 @@ public class MainActivity extends AppCompatActivity {
         loadDashboardGamificationSummary();
 
         // Kiểm tra và hiển thị Achievement Celebration Dialog nếu có huy hiệu mới mở khóa
-        AchievementEventCoordinator.checkAndShowCelebrationDialog(MainActivity.this, dbHelper);
+        boolean showedBadgeDialog = AchievementEventCoordinator.checkAndShowCelebrationDialog(MainActivity.this, dbHelper);
+        if (!showedBadgeDialog) {
+            checkAndShowLevelUp();
+        }
+    }
+
+    private void checkAndShowLevelUp() {
+        xpExecutor.execute(() -> {
+            GamificationProgressEngine engine = new GamificationProgressEngine(MainActivity.this, dbHelper);
+            final int newLevel = engine.consumeLevelUpIfAny();
+            if (newLevel > 0) {
+                final String rankTitle = XpLevelCalculator.getRankTitleForLevel(newLevel);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed() || getSupportFragmentManager().isStateSaved()) return;
+                    if (getSupportFragmentManager().findFragmentByTag(AchievementDialogFragment.TAG) != null) return;
+                    AchievementDialogFragment dialog = AchievementDialogFragment.newLevelUpInstance(newLevel, rankTitle);
+                    dialog.show(getSupportFragmentManager(), AchievementDialogFragment.TAG);
+                });
+            }
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        xpExecutor.shutdown();
     }
 
     private void initViews() {
@@ -96,6 +130,9 @@ public class MainActivity extends AppCompatActivity {
         cardDashboardGamification = findViewById(R.id.cardDashboardGamification);
         tvDashboardStreak = findViewById(R.id.tvDashboardStreak);
         tvDashboardBadgeCount = findViewById(R.id.tvDashboardBadgeCount);
+        tvDashboardLevel = findViewById(R.id.tvDashboardLevel);
+        tvDashboardXpText = findViewById(R.id.tvDashboardXpText);
+        pbDashboardXp = findViewById(R.id.pbDashboardXp);
         tvDashboardQuote = findViewById(R.id.tvDashboardQuote);
         tvDashboardQuoteAuthor = findViewById(R.id.tvDashboardQuoteAuthor);
         btnNavStatistics = findViewById(R.id.btnNavStatistics);
@@ -193,6 +230,23 @@ public class MainActivity extends AppCompatActivity {
             public void onError(Throwable error) {
                 // Giữ nguyên giao diện mặc định, không chặn ứng dụng khi gặp lỗi
             }
+        });
+
+        xpExecutor.execute(() -> {
+            GamificationProgressEngine engine = new GamificationProgressEngine(MainActivity.this, dbHelper);
+            final XpLevelCalculator.LevelProgress lp = engine.getCurrentLevelProgress();
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (tvDashboardLevel != null) {
+                    tvDashboardLevel.setText("Lv." + lp.getLevel() + " • " + lp.getRankTitle());
+                }
+                if (tvDashboardXpText != null) {
+                    tvDashboardXpText.setText(lp.getCurrentLevelXp() + " / " + lp.getXpForNextLevel() + " XP");
+                }
+                if (pbDashboardXp != null) {
+                    pbDashboardXp.setProgress(lp.getProgressPercent());
+                }
+            });
         });
     }
 }
