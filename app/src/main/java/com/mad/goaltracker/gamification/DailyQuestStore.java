@@ -3,14 +3,30 @@ package com.mad.goaltracker.gamification;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
 /**
- * Lưu trữ trạng thái nhận thưởng Daily Quests theo ngày, tổng XP thưởng từ Quest,
- * Level gần nhất đã thấy (để bắt sự kiện Lên Cấp) và tùy chọn âm thanh hiệu ứng.
+ * Lưu trữ trạng thái nhận thưởng Daily Quests theo ngày, ví XP vòng quay,
+ * kho vật phẩm (Khiên giữ Streak, Vé quay miễn phí, Bùa x2 XP),
+ * các ngày đã được Khiên bảo vệ, Level gần nhất và tùy chọn âm thanh.
  */
 public class DailyQuestStore {
 
     private static final String PREFS_NAME = "goal_tracker_quests_xp_prefs";
     private static final String KEY_BONUS_XP = "total_quest_bonus_xp";
+    private static final String KEY_EXTRA_BONUS_XP = "extra_wheel_and_boost_xp";
+    private static final String KEY_SPENT_SPIN_XP = "spent_wheel_spin_xp";
+    private static final String KEY_STREAK_SHIELDS = "streak_shield_count";
+    private static final String KEY_FREE_SPINS = "free_spin_count";
+    private static final String KEY_DOUBLE_XP_CHARGES = "double_xp_charges";
+    private static final String KEY_SHIELDED_DATES = "streak_shielded_dates";
+    private static final String KEY_SPIN_HISTORY = "wheel_spin_history_v1";
     private static final String KEY_LAST_LEVEL = "last_seen_level";
     private static final String KEY_SOUND_ENABLED = "gamification_sound_enabled";
 
@@ -39,6 +55,118 @@ public class DailyQuestStore {
 
     public int getTotalClaimedQuestBonusXp() {
         return prefs.getInt(KEY_BONUS_XP, 0);
+    }
+
+    public int getExtraBonusXp() {
+        return prefs.getInt(KEY_EXTRA_BONUS_XP, 0);
+    }
+
+    public void addExtraBonusXp(int amount) {
+        if (amount <= 0) return;
+        prefs.edit().putInt(KEY_EXTRA_BONUS_XP, getExtraBonusXp() + amount).apply();
+    }
+
+    public int getSpentSpinXp() {
+        return prefs.getInt(KEY_SPENT_SPIN_XP, 0);
+    }
+
+    public void addSpentSpinXp(int costXp) {
+        if (costXp <= 0) return;
+        prefs.edit().putInt(KEY_SPENT_SPIN_XP, getSpentSpinXp() + costXp).apply();
+    }
+
+    public int getStreakShieldCount() {
+        return Math.max(0, prefs.getInt(KEY_STREAK_SHIELDS, 0));
+    }
+
+    public void setStreakShieldCount(int count) {
+        prefs.edit().putInt(KEY_STREAK_SHIELDS, Math.max(0, count)).apply();
+    }
+
+    public void addStreakShields(int delta) {
+        if (delta <= 0) return;
+        setStreakShieldCount(getStreakShieldCount() + delta);
+    }
+
+    public int getFreeSpinCount() {
+        return Math.max(0, prefs.getInt(KEY_FREE_SPINS, 0));
+    }
+
+    public void addFreeSpins(int delta) {
+        if (delta <= 0) return;
+        prefs.edit().putInt(KEY_FREE_SPINS, getFreeSpinCount() + delta).apply();
+    }
+
+    public boolean consumeFreeSpin() {
+        int current = getFreeSpinCount();
+        if (current <= 0) return false;
+        prefs.edit().putInt(KEY_FREE_SPINS, current - 1).apply();
+        return true;
+    }
+
+    public int getDoubleXpCharges() {
+        return Math.max(0, prefs.getInt(KEY_DOUBLE_XP_CHARGES, 0));
+    }
+
+    public void addDoubleXpCharges(int charges) {
+        if (charges <= 0) return;
+        prefs.edit().putInt(KEY_DOUBLE_XP_CHARGES, getDoubleXpCharges() + charges).apply();
+    }
+
+    public boolean consumeDoubleXpCharge() {
+        int current = getDoubleXpCharges();
+        if (current <= 0) return false;
+        prefs.edit().putInt(KEY_DOUBLE_XP_CHARGES, current - 1).apply();
+        return true;
+    }
+
+    public Set<String> getShieldedDates() {
+        Set<String> stored = prefs.getStringSet(KEY_SHIELDED_DATES, null);
+        return stored != null ? new HashSet<>(stored) : new HashSet<>();
+    }
+
+    public void addShieldedDates(List<String> dates) {
+        if (dates == null || dates.isEmpty()) return;
+        Set<String> updated = getShieldedDates();
+        updated.addAll(dates);
+        prefs.edit().putStringSet(KEY_SHIELDED_DATES, updated).apply();
+    }
+
+    public void recordSpinHistory(String rewardTitle, int spentXp) {
+        if (rewardTitle == null) return;
+        String ts = new SimpleDateFormat("HH:mm dd/MM", Locale.US).format(new Date());
+        String costText = spentXp > 0 ? ("-" + spentXp + " XP") : "Vé Free";
+        String entry = ts + " • " + rewardTitle + " (" + costText + ")";
+        String raw = prefs.getString(KEY_SPIN_HISTORY, "");
+        List<String> lines = new ArrayList<>();
+        lines.add(entry);
+        if (raw != null && !raw.isEmpty()) {
+            String[] old = raw.split("\n");
+            for (String s : old) {
+                if (!s.trim().isEmpty() && lines.size() < 8) {
+                    lines.add(s);
+                }
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < lines.size(); i++) {
+            if (i > 0) sb.append('\n');
+            sb.append(lines.get(i));
+        }
+        prefs.edit().putString(KEY_SPIN_HISTORY, sb.toString()).apply();
+    }
+
+    public List<String> getSpinHistory() {
+        String raw = prefs.getString(KEY_SPIN_HISTORY, "");
+        List<String> list = new ArrayList<>();
+        if (raw != null && !raw.trim().isEmpty()) {
+            for (String line : raw.split("\n")) {
+                if (!line.trim().isEmpty()) {
+                    list.add(line);
+                }
+            }
+        }
+        return list;
     }
 
     public int getLastSeenLevel() {

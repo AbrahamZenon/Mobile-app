@@ -162,6 +162,58 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <!-- CARD 0B: VÒNG QUAY PHẦN THƯỞNG -->
+            <LinearLayout
+                android:id="@+id/cardWheelBanner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_duo_card_gold"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.04"
+                        android:text="🎡 VÒNG QUAY PHẦN THƯỞNG"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvGamificationWheelSummary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="Khả dụng: 0 XP • 🛡️ 0 Khiên"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnOpenLuckyWheel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:background="@drawable/btn_duo_blue"
+                    android:minWidth="104dp"
+                    android:minHeight="0dp"
+                    android:paddingHorizontal="12dp"
+                    android:text="QUAY (-50 XP)"
+                    android:textColor="@color/surface"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
             <!-- CARD 1: HERO STREAK CARD + 7-DAY STREAK STRIP -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/cardStreak"
@@ -235,21 +287,43 @@
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="10dp" />
 
-                    <!-- Kỷ lục chuỗi dài nhất -->
-                    <TextView
-                        android:id="@+id/tvLongestStreak"
+                    <!-- Kỷ lục & Khiên giữ Streak -->
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_duo_hud_badge"
-                        android:paddingStart="14dp"
-                        android:paddingTop="5dp"
-                        android:paddingEnd="14dp"
-                        android:paddingBottom="5dp"
-                        android:text="Kỷ lục của bạn: 0 ngày"
-                        android:textColor="@color/text_primary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvLongestStreak"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_duo_hud_badge"
+                            android:paddingStart="12dp"
+                            android:paddingTop="5dp"
+                            android:paddingEnd="12dp"
+                            android:paddingBottom="5dp"
+                            android:text="Kỷ lục của bạn: 0 ngày"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvGamificationShieldCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_duo_speech_bubble"
+                            android:paddingStart="10dp"
+                            android:paddingTop="5dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="5dp"
+                            android:text="🛡️ 0 Khiên"
+                            android:textColor="@color/duo_blue_dark"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
 
                     <!-- Lời khuyến khích khi streak = 0 -->
                     <TextView

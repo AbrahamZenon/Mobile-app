@@ -141,6 +141,7 @@ public final class SampleDataSeeder {
             com.mad.goaltracker.gamification.GamificationProgressEngine progressEngine =
                     new com.mad.goaltracker.gamification.GamificationProgressEngine(context, dbHelper);
             progressEngine.syncInitialLevelBaseline();
+            progressEngine.getStore().addStreakShields(1);
 
             prefs.edit().putBoolean(KEY_SEEDED_V1, true).apply();
         } finally {

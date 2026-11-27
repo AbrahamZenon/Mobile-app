@@ -47,17 +47,24 @@ public final class XpLevelCalculator {
 
     public static int computeTotalXp(int taskXp, int completedGoalsCount, int journalsCount,
                                      int unlockedBadgesCount, int claimedQuestBonusXp) {
+        return computeTotalXp(taskXp, completedGoalsCount, journalsCount, unlockedBadgesCount, claimedQuestBonusXp, 0);
+    }
+
+    public static int computeTotalXp(int taskXp, int completedGoalsCount, int journalsCount,
+                                     int unlockedBadgesCount, int claimedQuestBonusXp, int extraBonusXp) {
         int safeTaskXp = Math.max(0, taskXp);
         int safeGoals = Math.max(0, completedGoalsCount);
         int safeJournals = Math.max(0, journalsCount);
         int safeBadges = Math.max(0, unlockedBadgesCount);
         int safeQuestBonus = Math.max(0, claimedQuestBonusXp);
+        int safeExtraBonus = Math.max(0, extraBonusXp);
 
         return safeTaskXp
                 + (safeGoals * XP_GOAL_COMPLETED)
                 + (safeJournals * XP_JOURNAL)
                 + (safeBadges * XP_BADGE_UNLOCKED)
-                + safeQuestBonus;
+                + safeQuestBonus
+                + safeExtraBonus;
     }
 
     public static int getXpRequiredForLevel(int level) {

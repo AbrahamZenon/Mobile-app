@@ -1,5 +1,6 @@
 package com.mad.goaltracker.activities;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
@@ -23,12 +24,16 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.mad.goaltracker.R;
 import com.mad.goaltracker.adapters.BadgeAdapter;
 import com.mad.goaltracker.database.DatabaseHelper;
+import com.mad.goaltracker.gamification.DailyQuestStore;
 import com.mad.goaltracker.gamification.DailyQuestUiHelper;
 import com.mad.goaltracker.gamification.DatabaseGamificationDataSource;
 import com.mad.goaltracker.gamification.GamificationFeedbackHelper;
 import com.mad.goaltracker.gamification.GamificationManager;
 import com.mad.goaltracker.gamification.GamificationProgressEngine;
+import com.mad.goaltracker.gamification.StreakCalculator;
+import com.mad.goaltracker.gamification.StreakShieldHelper;
 import com.mad.goaltracker.gamification.StreakSummary;
+import com.mad.goaltracker.gamification.WheelRewardCatalog;
 import com.mad.goaltracker.gamification.XpLevelCalculator;
 import com.mad.goaltracker.models.Badge;
 import com.mad.goaltracker.models.DailyQuest;
@@ -68,10 +73,14 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
     private TextView tvTotalXpPill;
     private ProgressBar pbLevelXp;
     private TextView tvLevelXpRemaining;
+    private View cardWheelBanner;
+    private TextView tvGamificationWheelSummary;
+    private Button btnOpenLuckyWheel;
 
     private ImageView ivStreakFlame;
     private TextView tvCurrentStreakNumber;
     private TextView tvLongestStreak;
+    private TextView tvGamificationShieldCount;
     private TextView tvStreakEncouragement;
     private LinearLayout layoutStreakWeekStrip;
     private LinearLayout layoutDailyQuestsContainer;
@@ -82,6 +91,7 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
     private Button btnRefreshGamification;
 
     private boolean hasEvaluatedBadges = false;
+    private boolean firstResumeSkipped = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -107,16 +117,30 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
         loadGamificationData(!hasEvaluatedBadges);
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!firstResumeSkipped) {
+            firstResumeSkipped = true;
+            return;
+        }
+        loadGamificationData(false);
+    }
+
     private void initViews() {
         btnToggleSound = findViewById(R.id.btnToggleSound);
         tvLevelTitle = findViewById(R.id.tvLevelTitle);
         tvTotalXpPill = findViewById(R.id.tvTotalXpPill);
         pbLevelXp = findViewById(R.id.pbLevelXp);
         tvLevelXpRemaining = findViewById(R.id.tvLevelXpRemaining);
+        cardWheelBanner = findViewById(R.id.cardWheelBanner);
+        tvGamificationWheelSummary = findViewById(R.id.tvGamificationWheelSummary);
+        btnOpenLuckyWheel = findViewById(R.id.btnOpenLuckyWheel);
 
         ivStreakFlame = findViewById(R.id.ivStreakFlame);
         tvCurrentStreakNumber = findViewById(R.id.tvCurrentStreakNumber);
         tvLongestStreak = findViewById(R.id.tvLongestStreak);
+        tvGamificationShieldCount = findViewById(R.id.tvGamificationShieldCount);
         tvStreakEncouragement = findViewById(R.id.tvStreakEncouragement);
         layoutStreakWeekStrip = findViewById(R.id.layoutStreakWeekStrip);
         layoutDailyQuestsContainer = findViewById(R.id.layoutDailyQuestsContainer);
@@ -128,6 +152,10 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
 
         btnBack.setOnClickListener(v -> onBackPressed());
         btnRefreshGamification.setOnClickListener(v -> loadGamificationData(true));
+
+        View.OnClickListener wheelListener = v -> startActivity(new Intent(GamificationActivity.this, LuckyWheelActivity.class));
+        if (btnOpenLuckyWheel != null) btnOpenLuckyWheel.setOnClickListener(wheelListener);
+        if (cardWheelBanner != null) cardWheelBanner.setOnClickListener(wheelListener);
 
         if (btnToggleSound != null) {
             btnToggleSound.setOnClickListener(v -> {
@@ -176,18 +204,29 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
                 }
 
                 final List<Badge> newlyUnlocked = badgesToCelebrate;
-                final StreakSummary streakSummary = gamificationManager.getStreakSummary();
+                final StreakShieldHelper.ShieldProtectionResult shieldResult = progressEngine.applyStreakShieldsIfNeeded();
                 final List<String> activityDates = dbHelper.getAllActivityDates();
+                final Set<String> shieldedDates = progressEngine.getStore().getShieldedDates();
+                final StreakSummary streakSummary = new StreakCalculator().calculate(
+                        shieldResult.getCombinedActiveDates(), StatisticsDateUtils.getTodayDateString()
+                );
                 final List<Badge> allBadges = dbHelper.getAllBadges();
                 final int unlockedCount = dbHelper.getUnlockedBadgesCount();
                 final XpLevelCalculator.LevelProgress levelProgress = progressEngine.getCurrentLevelProgress();
+                final int availableXp = progressEngine.getAvailableSpendableXp();
                 final List<DailyQuest> dailyQuests = progressEngine.getTodayQuests();
                 final int newLevelUp = progressEngine.consumeLevelUpIfAny();
 
                 mainHandler.post(() -> {
                     if (isFinishing() || isDestroyed()) return;
 
-                    bindGamificationData(levelProgress, streakSummary, activityDates, dailyQuests, allBadges, unlockedCount);
+                    bindGamificationData(levelProgress, availableXp, streakSummary, activityDates, shieldedDates, dailyQuests, allBadges, unlockedCount);
+
+                    if (shieldResult.didProtectAnyDay()) {
+                        Toast.makeText(GamificationActivity.this,
+                                "🛡️ Khiên Streak đã tự động bảo vệ chuỗi ngày của bạn!",
+                                Toast.LENGTH_LONG).show();
+                    }
 
                     if (newlyUnlocked != null && !newlyUnlocked.isEmpty()) {
                         showAchievementDialog(newlyUnlocked);
@@ -215,8 +254,8 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
         });
     }
 
-    private void bindGamificationData(XpLevelCalculator.LevelProgress levelProgress, StreakSummary streak,
-                                      List<String> activityDates, List<DailyQuest> quests,
+    private void bindGamificationData(XpLevelCalculator.LevelProgress levelProgress, int availableXp, StreakSummary streak,
+                                      List<String> activityDates, Set<String> shieldedDates, List<DailyQuest> quests,
                                       List<Badge> badges, int unlockedCount) {
         if (levelProgress != null) {
             tvLevelTitle.setText(String.format(Locale.US, "Level %d • %s", levelProgress.getLevel(), levelProgress.getRankTitle()));
@@ -224,6 +263,23 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
             pbLevelXp.setProgress(levelProgress.getProgressPercent());
             tvLevelXpRemaining.setText(String.format(Locale.US, "%d / %d XP (còn %d XP lên cấp tiếp theo)",
                     levelProgress.getCurrentLevelXp(), levelProgress.getXpForNextLevel(), levelProgress.getXpRemaining()));
+        }
+
+        DailyQuestStore store = progressEngine.getStore();
+        int shields = store.getStreakShieldCount();
+        int freeSpins = store.getFreeSpinCount();
+        int doubleXp = store.getDoubleXpCharges();
+        if (tvGamificationWheelSummary != null) {
+            tvGamificationWheelSummary.setText(String.format(Locale.US,
+                    "Khả dụng: %d XP • 🛡️ %d • 🎟️ %d • ⚡ %d", availableXp, shields, freeSpins, doubleXp));
+        }
+        if (btnOpenLuckyWheel != null) {
+            btnOpenLuckyWheel.setText(freeSpins > 0
+                    ? String.format(Locale.US, "QUAY FREE (%d)", freeSpins)
+                    : String.format(Locale.US, "QUAY (-%d XP)", WheelRewardCatalog.SPIN_COST_XP));
+        }
+        if (tvGamificationShieldCount != null) {
+            tvGamificationShieldCount.setText(String.format(Locale.US, "🛡️ %d Khiên", shields));
         }
 
         int currentStreak = (streak != null) ? streak.getCurrentStreak() : 0;
@@ -249,7 +305,7 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
             tvStreakEncouragement.setVisibility(View.GONE);
         }
 
-        renderStreakWeekStrip(activityDates);
+        renderStreakWeekStrip(activityDates, shieldedDates);
         renderDailyQuests(quests);
 
         int totalBadges = (badges != null && !badges.isEmpty()) ? badges.size() : 8;
@@ -276,6 +332,7 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
             if (!claimed) return;
 
             final XpLevelCalculator.LevelProgress updatedLevel = progressEngine.getCurrentLevelProgress();
+            final int updatedAvailableXp = progressEngine.getAvailableSpendableXp();
             final int newLevelUp = progressEngine.consumeLevelUpIfAny();
             final List<DailyQuest> updatedQuests = progressEngine.getTodayQuests();
 
@@ -289,6 +346,12 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
                 pbLevelXp.setProgress(updatedLevel.getProgressPercent());
                 tvLevelXpRemaining.setText(String.format(Locale.US, "%d / %d XP (còn %d XP lên cấp tiếp theo)",
                         updatedLevel.getCurrentLevelXp(), updatedLevel.getXpForNextLevel(), updatedLevel.getXpRemaining()));
+                DailyQuestStore store = progressEngine.getStore();
+                if (tvGamificationWheelSummary != null) {
+                    tvGamificationWheelSummary.setText(String.format(Locale.US,
+                            "Khả dụng: %d XP • 🛡️ %d • 🎟️ %d • ⚡ %d",
+                            updatedAvailableXp, store.getStreakShieldCount(), store.getFreeSpinCount(), store.getDoubleXpCharges()));
+                }
                 renderDailyQuests(updatedQuests);
 
                 if (newLevelUp > 0) {
@@ -298,7 +361,7 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
         });
     }
 
-    private void renderStreakWeekStrip(List<String> activityDates) {
+    private void renderStreakWeekStrip(List<String> activityDates, Set<String> shieldedDates) {
         if (layoutStreakWeekStrip == null) return;
         layoutStreakWeekStrip.removeAllViews();
 
@@ -306,6 +369,7 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
         if (activityDates != null) {
             activeSet.addAll(activityDates);
         }
+        Set<String> shieldSet = shieldedDates != null ? shieldedDates : new HashSet<>();
 
         List<String> last7Days = StatisticsDateUtils.getLast7Days();
         float density = getResources().getDisplayMetrics().density;
@@ -314,6 +378,7 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
         for (int i = 0; i < last7Days.size(); i++) {
             String dateStr = last7Days.get(i);
             boolean isActive = activeSet.contains(dateStr);
+            boolean isShielded = !isActive && shieldSet.contains(dateStr);
             boolean isToday = (i == last7Days.size() - 1);
             String dayLabel = StatisticsDateUtils.getDayOfWeekLabel(dateStr);
 
@@ -342,6 +407,10 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
             if (isActive) {
                 dot.setBackgroundResource(R.drawable.bg_duo_day_active);
                 dot.setText("✓");
+                dot.setTextColor(Color.WHITE);
+            } else if (isShielded) {
+                dot.setBackgroundResource(R.drawable.bg_duo_day_shielded);
+                dot.setText("🛡");
                 dot.setTextColor(Color.WHITE);
             } else {
                 dot.setBackgroundResource(R.drawable.bg_duo_day_inactive);

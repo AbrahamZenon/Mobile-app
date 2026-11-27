@@ -76,6 +76,14 @@
             android:parentActivityName=".activities.MainActivity"
             android:theme="@style/Theme.GoalTracker.NoActionBar" />
 
+        <!-- Màn hình Vòng Quay Phần Thưởng dùng XP -->
+        <activity
+            android:name=".activities.LuckyWheelActivity"
+            android:exported="false"
+            android:label="Vòng Quay Phần Thưởng"
+            android:parentActivityName=".activities.GamificationActivity"
+            android:theme="@style/Theme.GoalTracker.NoActionBar" />
+
         <!-- Màn hình cài đặt thông báo và quản lý quyền nhắc nhở (Prompt 7) -->
         <activity
             android:name=".activities.NotificationSettingsActivity"

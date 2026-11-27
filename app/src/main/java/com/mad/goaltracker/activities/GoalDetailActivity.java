@@ -183,10 +183,13 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
         refreshGoalProgress();
         loadTasks();
         if (transitioned) {
-            int xpEarned = DatabaseHelper.getXpForTaskPriority(task.getPriority());
+            int baseXp = DatabaseHelper.getXpForTaskPriority(task.getPriority());
             if (oldProgress < 100 && goal.getProgress() == 100) {
-                xpEarned += com.mad.goaltracker.gamification.XpLevelCalculator.XP_GOAL_COMPLETED;
+                baseXp += com.mad.goaltracker.gamification.XpLevelCalculator.XP_GOAL_COMPLETED;
             }
+            com.mad.goaltracker.gamification.GamificationProgressEngine engine =
+                    new com.mad.goaltracker.gamification.GamificationProgressEngine(GoalDetailActivity.this, dbHelper);
+            int xpEarned = engine.tryApplyDoubleXpBonus(baseXp);
             com.mad.goaltracker.gamification.GamificationFeedbackHelper.playTaskCompleteFeedback(
                     GoalDetailActivity.this, rvTasks, xpEarned, goal.getProgress() == 100
             );

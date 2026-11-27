@@ -181,7 +181,7 @@
                 android:orientation="vertical"
                 android:padding="12dp">
 
-                <!-- Header: Nhiệm vụ hằng ngày & Trophy Badge Pill -->
+                <!-- Header: Nhiệm vụ hằng ngày, Quay thưởng & Trophy Badge Pill -->
                 <LinearLayout
                     android:id="@+id/layoutDashboardQuestHeader"
                     android:layout_width="match_parent"
@@ -193,9 +193,24 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:letterSpacing="0.05"
+                        android:letterSpacing="0.04"
                         android:text="NHIỆM VỤ HẰNG NGÀY"
                         android:textColor="@color/text_secondary"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnDashboardWheel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_duo_xp_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="9dp"
+                        android:paddingVertical="3dp"
+                        android:text="🎡 Quay"
+                        android:textColor="@color/text_primary"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
 
@@ -205,12 +220,12 @@
                         android:background="@drawable/bg_duo_hud_badge"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="10dp"
+                        android:paddingHorizontal="9dp"
                         android:paddingVertical="3dp">
 
                         <ImageView
-                            android:layout_width="15dp"
-                            android:layout_height="15dp"
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
                             android:contentDescription="Huy hiệu"
                             android:src="@drawable/ic_badge_default" />
 
@@ -218,8 +233,8 @@
                             android:id="@+id/tvDashboardBadgeCount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="5dp"
-                            android:text="0 / 8 huy hiệu"
+                            android:layout_marginStart="4dp"
+                            android:text="0 / 8"
                             android:textColor="@color/text_primary"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />

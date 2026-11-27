@@ -61,6 +61,7 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout layoutDashboardQuestHeader;
     private LinearLayout layoutDashboardDailyQuests;
     private CardView cardDashboardGamification;
+    private TextView btnDashboardWheel;
     private TextView tvDashboardStreak;
     private TextView tvDashboardBadgeCount;
     private TextView tvDashboardLevel;
@@ -141,6 +142,7 @@ public class MainActivity extends AppCompatActivity {
         layoutDashboardQuestHeader = findViewById(R.id.layoutDashboardQuestHeader);
         layoutDashboardDailyQuests = findViewById(R.id.layoutDashboardDailyQuests);
         cardDashboardGamification = findViewById(R.id.cardDashboardGamification);
+        btnDashboardWheel = findViewById(R.id.btnDashboardWheel);
         tvDashboardStreak = findViewById(R.id.tvDashboardStreak);
         tvDashboardBadgeCount = findViewById(R.id.tvDashboardBadgeCount);
         tvDashboardLevel = findViewById(R.id.tvDashboardLevel);
@@ -196,6 +198,10 @@ public class MainActivity extends AppCompatActivity {
         View.OnClickListener notifListener = v -> startActivity(new Intent(MainActivity.this, NotificationSettingsActivity.class));
         if (btnNotificationSettings != null) btnNotificationSettings.setOnClickListener(notifListener);
         if (btnNavNotifications != null) btnNavNotifications.setOnClickListener(notifListener);
+
+        if (btnDashboardWheel != null) {
+            btnDashboardWheel.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, LuckyWheelActivity.class)));
+        }
     }
 
     private void loadGoals() {
@@ -222,11 +228,8 @@ public class MainActivity extends AppCompatActivity {
             public void onSuccess(final GamificationDashboardData data) {
                 if (isFinishing() || isDestroyed()) return;
                 if (data != null) {
-                    if (tvDashboardStreak != null) {
-                        tvDashboardStreak.setText(data.getCurrentStreak() + " ngày");
-                    }
                     if (tvDashboardBadgeCount != null) {
-                        tvDashboardBadgeCount.setText(getString(R.string.dashboard_badge_format, data.getUnlockedBadgesCount(), data.getTotalBadgesCount()));
+                        tvDashboardBadgeCount.setText(data.getUnlockedBadgesCount() + " / " + data.getTotalBadgesCount());
                     }
                 }
             }
@@ -239,10 +242,18 @@ public class MainActivity extends AppCompatActivity {
 
         xpExecutor.execute(() -> {
             GamificationProgressEngine engine = new GamificationProgressEngine(MainActivity.this, dbHelper);
+            final com.mad.goaltracker.gamification.StreakSummary combinedStreak = engine.getCombinedStreakSummary();
             final XpLevelCalculator.LevelProgress lp = engine.getCurrentLevelProgress();
             final List<DailyQuest> quests = engine.getTodayQuests();
+            final int freeSpins = engine.getStore().getFreeSpinCount();
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
+                if (tvDashboardStreak != null && combinedStreak != null) {
+                    tvDashboardStreak.setText(combinedStreak.getCurrentStreak() + " ngày");
+                }
+                if (btnDashboardWheel != null) {
+                    btnDashboardWheel.setText(freeSpins > 0 ? ("🎡 Free (" + freeSpins + ")") : "🎡 Quay");
+                }
                 bindLevelProgressUi(lp);
                 DailyQuestUiHelper.renderQuests(
                         MainActivity.this,

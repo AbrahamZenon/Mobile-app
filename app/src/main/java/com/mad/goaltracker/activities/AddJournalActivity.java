@@ -71,12 +71,14 @@ public class AddJournalActivity extends AppCompatActivity {
             long result = dbHelper.insertJournal(journal);
 
             if (result > 0) {
+                com.mad.goaltracker.gamification.GamificationProgressEngine engine =
+                        new com.mad.goaltracker.gamification.GamificationProgressEngine(AddJournalActivity.this, dbHelper);
+                int earnedXp = engine.tryApplyDoubleXpBonus(com.mad.goaltracker.gamification.XpLevelCalculator.XP_JOURNAL);
                 com.mad.goaltracker.gamification.GamificationFeedbackHelper.playTaskCompleteFeedback(
-                        AddJournalActivity.this, btnSaveJournal,
-                        com.mad.goaltracker.gamification.XpLevelCalculator.XP_JOURNAL, false
+                        AddJournalActivity.this, btnSaveJournal, earnedXp, false
                 );
                 com.mad.goaltracker.gamification.AchievementEventCoordinator.triggerEvaluation(AddJournalActivity.this);
-                Toast.makeText(this, "Đã lưu nhật ký hành trình! (+15 XP)", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Đã lưu nhật ký hành trình! (+" + earnedXp + " XP)", Toast.LENGTH_SHORT).show();
                 finish();
             } else {
                 Toast.makeText(this, "Lỗi khi lưu bài viết nhật ký!", Toast.LENGTH_SHORT).show();
