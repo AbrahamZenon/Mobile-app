@@ -17,17 +17,18 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.mad.goaltracker.GoalTrackerApp;
 import com.mad.goaltracker.R;
 import com.mad.goaltracker.adapters.GoalAdapter;
 import com.mad.goaltracker.database.DatabaseHelper;
 import com.mad.goaltracker.gamification.AchievementEventCoordinator;
 import com.mad.goaltracker.gamification.DailyQuestUiHelper;
 import com.mad.goaltracker.gamification.GamificationFeedbackHelper;
-import com.mad.goaltracker.gamification.GamificationIntegration;
 import com.mad.goaltracker.gamification.GamificationProgressEngine;
+import com.mad.goaltracker.gamification.StreakSummary;
 import com.mad.goaltracker.gamification.XpLevelCalculator;
+import com.mad.goaltracker.models.Badge;
 import com.mad.goaltracker.models.DailyQuest;
-import com.mad.goaltracker.models.GamificationDashboardData;
 import com.mad.goaltracker.models.Goal;
 
 import java.util.ArrayList;
@@ -90,24 +91,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        loadGoals();
-        loadDashboardGamificationSummary();
-
-        // Kiểm tra và hiển thị Achievement Celebration Dialog nếu có huy hiệu mới mở khóa
-        boolean showedBadgeDialog = AchievementEventCoordinator.checkAndShowCelebrationDialog(MainActivity.this, dbHelper);
-        if (!showedBadgeDialog) {
-            checkAndShowLevelUp();
-        }
-    }
-
-    private void checkAndShowLevelUp() {
-        xpExecutor.execute(() -> {
-            GamificationProgressEngine engine = new GamificationProgressEngine(MainActivity.this, dbHelper);
-            final int newLevel = engine.consumeLevelUpIfAny();
-            if (newLevel > 0) {
-                showLevelUpDialog(newLevel);
-            }
-        });
+        loadDashboardAndGoalsAsync(true);
     }
 
     private void showLevelUpDialog(final int newLevel) {
@@ -167,7 +151,7 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 currentCategoryFilter = "Tất cả";
             }
-            loadGoals();
+            loadDashboardAndGoalsAsync(false);
         });
     }
 
@@ -204,50 +188,50 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void loadGoals() {
-        List<Goal> goals = dbHelper.getAllGoals(currentCategoryFilter);
-        goalAdapter.setGoalList(goals);
-
-        tvGoalCount.setText("Đang quản lý " + goals.size() + " mục tiêu");
-
-        if (goals.isEmpty()) {
-            tvEmptyGoals.setVisibility(View.VISIBLE);
-            rvGoals.setVisibility(View.GONE);
-        } else {
-            tvEmptyGoals.setVisibility(View.GONE);
-            rvGoals.setVisibility(View.VISIBLE);
-        }
-    }
-
     /**
-     * Tải dữ liệu tổng quan Gamification bất đồng bộ: Streak, Huy hiệu, Level/XP và Daily Quests.
+     * Tải toàn bộ danh sách mục tiêu và dữ liệu Gamification trên luồng nền
+     * sau khi đảm bảo quá trình seed lần đầu của Application đã hoàn tất,
+     * tránh chặn Main Thread lúc khởi động gây đen màn hình.
      */
-    private void loadDashboardGamificationSummary() {
-        GamificationIntegration.loadDashboardData(this, new GamificationIntegration.GamificationCallback() {
-            @Override
-            public void onSuccess(final GamificationDashboardData data) {
-                if (isFinishing() || isDestroyed()) return;
-                if (data != null) {
-                    if (tvDashboardBadgeCount != null) {
-                        tvDashboardBadgeCount.setText(data.getUnlockedBadgesCount() + " / " + data.getTotalBadgesCount());
-                    }
-                }
-            }
-
-            @Override
-            public void onError(Throwable error) {
-                // Giữ nguyên giao diện mặc định, không chặn ứng dụng khi gặp lỗi
-            }
-        });
-
+    private void loadDashboardAndGoalsAsync(final boolean checkCelebrations) {
+        final String filter = currentCategoryFilter;
         xpExecutor.execute(() -> {
+            GoalTrackerApp.awaitStartupTasks();
+
+            final List<Goal> goals = dbHelper.getAllGoals(filter);
+            final int unlockedBadges = dbHelper.getUnlockedBadgesCount();
+            final int badgeCountRaw = dbHelper.getAllBadges().size();
+            final int totalBadges = badgeCountRaw > 0 ? badgeCountRaw : 8;
+
             GamificationProgressEngine engine = new GamificationProgressEngine(MainActivity.this, dbHelper);
-            final com.mad.goaltracker.gamification.StreakSummary combinedStreak = engine.getCombinedStreakSummary();
+            final StreakSummary combinedStreak = engine.getCombinedStreakSummary();
             final XpLevelCalculator.LevelProgress lp = engine.getCurrentLevelProgress();
             final List<DailyQuest> quests = engine.getTodayQuests();
             final int freeSpins = engine.getStore().getFreeSpinCount();
+
+            final List<Badge> pendingBadges = checkCelebrations
+                    ? AchievementEventCoordinator.getPendingBadgesToCelebrate(MainActivity.this, dbHelper)
+                    : null;
+            final int newLevelUp = (checkCelebrations && (pendingBadges == null || pendingBadges.isEmpty()))
+                    ? engine.consumeLevelUpIfAny()
+                    : -1;
+
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
+
+                goalAdapter.setGoalList(goals);
+                tvGoalCount.setText("Đang quản lý " + goals.size() + " mục tiêu");
+                if (goals.isEmpty()) {
+                    tvEmptyGoals.setVisibility(View.VISIBLE);
+                    rvGoals.setVisibility(View.GONE);
+                } else {
+                    tvEmptyGoals.setVisibility(View.GONE);
+                    rvGoals.setVisibility(View.VISIBLE);
+                }
+
+                if (tvDashboardBadgeCount != null) {
+                    tvDashboardBadgeCount.setText(unlockedBadges + " / " + totalBadges);
+                }
                 if (tvDashboardStreak != null && combinedStreak != null) {
                     tvDashboardStreak.setText(combinedStreak.getCurrentStreak() + " ngày");
                 }
@@ -262,6 +246,18 @@ public class MainActivity extends AppCompatActivity {
                         quests,
                         MainActivity.this::handleClaimQuest
                 );
+
+                if (checkCelebrations) {
+                    if (pendingBadges != null && !pendingBadges.isEmpty()) {
+                        if (!getSupportFragmentManager().isStateSaved()
+                                && getSupportFragmentManager().findFragmentByTag(AchievementDialogFragment.TAG) == null) {
+                            AchievementDialogFragment.newCelebrationInstance(new ArrayList<>(pendingBadges))
+                                    .show(getSupportFragmentManager(), AchievementDialogFragment.TAG);
+                        }
+                    } else if (newLevelUp > 0) {
+                        showLevelUpDialog(newLevelUp);
+                    }
+                }
             });
         });
     }

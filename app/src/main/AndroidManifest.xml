@@ -34,6 +34,7 @@
         <activity
             android:name=".activities.MainActivity"
             android:exported="false"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.GoalTracker.NoActionBar" />
 
         <!-- Màn hình thêm / sửa mục tiêu -->

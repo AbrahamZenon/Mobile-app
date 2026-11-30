@@ -28,7 +28,6 @@ public class SecurityPinActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_security_pin);
 
         dbHelper = new DatabaseHelper(this);
         isSecurityEnabled = dbHelper.isSecurityEnabled();
@@ -36,12 +35,14 @@ public class SecurityPinActivity extends AppCompatActivity {
 
         isSettingsMode = getIntent().getBooleanExtra(EXTRA_IS_SETTINGS_MODE, false);
 
-        // Nếu mở app bình thường và chưa bật bảo mật -> đi thẳng vào MainActivity
+        // Nếu mở app bình thường và chưa bật bảo mật -> chuyển thẳng vào MainActivity
+        // trước khi inflate layout để tránh nháy/đen màn hình lúc khởi động
         if (!isSettingsMode && (!isSecurityEnabled || savedPin == null || savedPin.isEmpty())) {
             navigateToMain();
             return;
         }
 
+        setContentView(R.layout.activity_security_pin);
         initViews();
         setupMode();
     }
@@ -105,7 +106,9 @@ public class SecurityPinActivity extends AppCompatActivity {
 
     private void navigateToMain() {
         Intent intent = new Intent(SecurityPinActivity.this, MainActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(intent);
+        overridePendingTransition(0, 0);
         finish();
     }
 }

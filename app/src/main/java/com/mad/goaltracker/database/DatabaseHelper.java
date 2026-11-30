@@ -87,7 +87,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String COLUMN_REMINDER_IS_ENABLED = "is_enabled";
 
     public DatabaseHelper(Context context) {
-        super(context, DATABASE_NAME, null, DATABASE_VERSION);
+        super(context != null ? context.getApplicationContext() : null, DATABASE_NAME, null, DATABASE_VERSION);
+        setWriteAheadLoggingEnabled(true);
     }
 
     @Override
@@ -289,7 +290,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put(COLUMN_GOAL_CREATED_AT, currentDateTime);
 
         long id = db.insert(TABLE_GOALS, null, values);
-        db.close();
         return id;
     }
 
@@ -306,7 +306,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put(COLUMN_GOAL_IS_COMPLETED, goal.isCompleted() ? 1 : 0);
 
         int rows = db.update(TABLE_GOALS, values, COLUMN_GOAL_ID + " = ?", new String[]{String.valueOf(goal.getId())});
-        db.close();
         return rows;
     }
 
@@ -315,7 +314,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.delete(TABLE_TASKS, COLUMN_TASK_GOAL_ID + " = ?", new String[]{String.valueOf(goalId)});
         db.delete(TABLE_JOURNALS, COLUMN_JOURNAL_GOAL_ID + " = ?", new String[]{String.valueOf(goalId)});
         db.delete(TABLE_GOALS, COLUMN_GOAL_ID + " = ?", new String[]{String.valueOf(goalId)});
-        db.close();
     }
 
     public List<Goal> getAllGoals(String categoryFilter) {
@@ -348,7 +346,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             } while (cursor.moveToNext());
         }
         cursor.close();
-        db.close();
         return goalList;
     }
 
@@ -378,7 +375,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         long id = db.insert(TABLE_TASKS, null, values);
-        db.close();
 
         // Tự động tính toán lại tiến độ mục tiêu
         recalculateGoalProgress(task.getGoalId());
@@ -399,7 +395,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         if (cursor == null || !cursor.moveToFirst()) {
             if (cursor != null) cursor.close();
-            db.close();
             return false; // Task không tồn tại
         }
 
@@ -423,7 +418,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         int rows = db.update(TABLE_TASKS, values, COLUMN_TASK_ID + " = ?", new String[]{String.valueOf(taskId)});
-        db.close();
 
         // Tự động tính lại tiến độ của mục tiêu cha
         recalculateGoalProgress(goalId);
@@ -434,7 +428,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public void deleteTask(int taskId, int goalId) {
         SQLiteDatabase db = this.getWritableDatabase();
         db.delete(TABLE_TASKS, COLUMN_TASK_ID + " = ?", new String[]{String.valueOf(taskId)});
-        db.close();
 
         recalculateGoalProgress(goalId);
     }
@@ -464,7 +457,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             } while (cursor.moveToNext());
         }
         cursor.close();
-        db.close();
         return taskList;
     }
 
@@ -480,7 +472,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             cv.put(COLUMN_GOAL_PROGRESS, 0);
             cv.put(COLUMN_GOAL_IS_COMPLETED, 0);
             db.update(TABLE_GOALS, cv, COLUMN_GOAL_ID + " = ?", new String[]{String.valueOf(goalId)});
-            db.close();
             return;
         }
 
@@ -494,7 +485,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         cv.put(COLUMN_GOAL_PROGRESS, progress);
         cv.put(COLUMN_GOAL_IS_COMPLETED, progress == 100 ? 1 : 0);
         db.update(TABLE_GOALS, cv, COLUMN_GOAL_ID + " = ?", new String[]{String.valueOf(goalId)});
-        db.close();
     }
 
     // ==========================================
@@ -514,7 +504,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put(COLUMN_JOURNAL_CREATED_AT, currentDateTime);
 
         long id = db.insert(TABLE_JOURNALS, null, values);
-        db.close();
         return id;
     }
 
@@ -539,7 +528,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             } while (cursor.moveToNext());
         }
         cursor.close();
-        db.close();
         return journals;
     }
 
@@ -556,7 +544,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             enabled = cursor.getInt(0) == 1;
         }
         cursor.close();
-        db.close();
         return enabled;
     }
 
@@ -569,7 +556,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             pin = cursor.getString(0);
         }
         cursor.close();
-        db.close();
         return pin;
     }
 
@@ -579,7 +565,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put(COLUMN_SEC_PIN, pin);
         values.put(COLUMN_SEC_IS_ENABLED, isEnabled ? 1 : 0);
         db.update(TABLE_SECURITY, values, COLUMN_SEC_ID + " = 1", null);
-        db.close();
     }
 
     // ==========================================
@@ -609,7 +594,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             }
             cursor.close();
         }
-        db.close();
         return categoryMap;
     }
 
@@ -640,7 +624,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             }
             cursor.close();
         }
-        db.close();
         return weeklyMap;
     }
 
@@ -652,7 +635,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (cursor.moveToFirst()) count = cursor.getInt(0);
             cursor.close();
         }
-        db.close();
         return count;
     }
 
@@ -664,7 +646,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (cursor.moveToFirst()) count = cursor.getInt(0);
             cursor.close();
         }
-        db.close();
         return count;
     }
 
@@ -678,7 +659,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (cursor.moveToFirst()) count = cursor.getInt(0);
             cursor.close();
         }
-        db.close();
         return count;
     }
 
@@ -690,7 +670,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (cursor.moveToFirst()) count = cursor.getInt(0);
             cursor.close();
         }
-        db.close();
         return count;
     }
 
@@ -702,7 +681,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (cursor.moveToFirst()) count = cursor.getInt(0);
             cursor.close();
         }
-        db.close();
         return count;
     }
 
@@ -714,7 +692,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (cursor.moveToFirst()) count = cursor.getInt(0);
             cursor.close();
         }
-        db.close();
         return count;
     }
 
@@ -728,7 +705,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             }
             cursor.close();
         }
-        db.close();
         return avg;
     }
 
@@ -752,7 +728,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             }
             cursor.close();
         }
-        db.close();
         return totalXp;
     }
 
@@ -775,7 +750,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (cursor.moveToFirst()) count = cursor.getInt(0);
             cursor.close();
         }
-        db.close();
         return count;
     }
 
@@ -793,7 +767,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (cursor.moveToFirst()) count = cursor.getInt(0);
             cursor.close();
         }
-        db.close();
         return count;
     }
 
@@ -809,7 +782,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (cursor.moveToFirst()) count = cursor.getInt(0);
             cursor.close();
         }
-        db.close();
         return count;
     }
 
@@ -833,7 +805,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             }
             cursor.close();
         }
-        db.close();
         return dates;
     }
 
@@ -862,7 +833,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             }
             cursor.close();
         }
-        db.close();
         return badges;
     }
 
@@ -885,7 +855,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             }
             cursor.close();
         }
-        db.close();
         return badge;
     }
 
@@ -902,7 +871,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         int rows = db.update(TABLE_BADGES, values,
                 COLUMN_BADGE_CODE + " = ? AND " + COLUMN_BADGE_IS_UNLOCKED + " = 0",
                 new String[]{code});
-        db.close();
         return rows > 0;
     }
 
@@ -914,7 +882,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (cursor.moveToFirst()) count = cursor.getInt(0);
             cursor.close();
         }
-        db.close();
         return count;
     }
 
@@ -940,7 +907,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             }
             cursor.close();
         }
-        db.close();
         return reminders;
     }
 
@@ -960,7 +926,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             }
             cursor.close();
         }
-        db.close();
         return reminder;
     }
 
@@ -977,7 +942,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put(COLUMN_REMINDER_TIME, timeString);
         int rows = db.update(TABLE_REMINDERS, values, COLUMN_REMINDER_ID + " = ?",
                 new String[]{String.valueOf(id)});
-        db.close();
         return rows > 0;
     }
 
@@ -990,7 +954,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put(COLUMN_REMINDER_IS_ENABLED, isEnabled ? 1 : 0);
         int rows = db.update(TABLE_REMINDERS, values, COLUMN_REMINDER_ID + " = ?",
                 new String[]{String.valueOf(id)});
-        db.close();
         return rows > 0;
     }
 }
