@@ -22,7 +22,6 @@ import com.mad.goaltracker.R;
 import com.mad.goaltracker.adapters.GoalAdapter;
 import com.mad.goaltracker.database.DatabaseHelper;
 import com.mad.goaltracker.gamification.AchievementEventCoordinator;
-import com.mad.goaltracker.gamification.DailyCheckInHelper;
 import com.mad.goaltracker.gamification.DailyQuestUiHelper;
 import com.mad.goaltracker.gamification.GamificationFeedbackHelper;
 import com.mad.goaltracker.gamification.GamificationProgressEngine;
@@ -61,9 +60,6 @@ public class MainActivity extends AppCompatActivity {
     private ImageButton btnNotificationSettings;
     private LinearLayout layoutTopHud;
     private LinearLayout layoutDashboardQuestHeader;
-    private LinearLayout layoutDailyCheckInBar;
-    private TextView tvCheckInPrompt;
-    private android.widget.Button btnClaimCheckIn;
     private LinearLayout layoutDashboardDailyQuests;
     private CardView cardDashboardGamification;
     private TextView btnDashboardWheel;
@@ -128,9 +124,6 @@ public class MainActivity extends AppCompatActivity {
         btnNotificationSettings = findViewById(R.id.btnNotificationSettings);
         layoutTopHud = findViewById(R.id.layoutTopHud);
         layoutDashboardQuestHeader = findViewById(R.id.layoutDashboardQuestHeader);
-        layoutDailyCheckInBar = findViewById(R.id.layoutDailyCheckInBar);
-        tvCheckInPrompt = findViewById(R.id.tvCheckInPrompt);
-        btnClaimCheckIn = findViewById(R.id.btnClaimCheckIn);
         layoutDashboardDailyQuests = findViewById(R.id.layoutDashboardDailyQuests);
         cardDashboardGamification = findViewById(R.id.cardDashboardGamification);
         btnDashboardWheel = findViewById(R.id.btnDashboardWheel);
@@ -193,9 +186,6 @@ public class MainActivity extends AppCompatActivity {
         if (btnDashboardWheel != null) {
             btnDashboardWheel.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, LuckyWheelActivity.class)));
         }
-        if (btnClaimCheckIn != null) {
-            btnClaimCheckIn.setOnClickListener(this::handleClaimDailyCheckIn);
-        }
     }
 
     /**
@@ -220,7 +210,6 @@ public class MainActivity extends AppCompatActivity {
             final String milestoneNotice = combinedStreak != null
                     ? engine.checkAndClaimStreakMilestones(combinedStreak.getCurrentStreak())
                     : null;
-            final DailyCheckInHelper.CheckInStatus checkInStatus = engine.getCheckInStatus();
             final XpLevelCalculator.LevelProgress lp = engine.getCurrentLevelProgress();
             final List<DailyQuest> quests = engine.getTodayQuests();
             final int freeSpins = engine.getStore().getFreeSpinCount();
@@ -255,18 +244,6 @@ public class MainActivity extends AppCompatActivity {
                 }
                 if (btnDashboardWheel != null) {
                     btnDashboardWheel.setText(freeSpins > 0 ? ("🎡 Free (" + freeSpins + ")") : "🎡 Quay");
-                }
-                if (layoutDailyCheckInBar != null) {
-                    if (checkInStatus != null && checkInStatus.canCheckInToday()) {
-                        layoutDailyCheckInBar.setVisibility(View.VISIBLE);
-                        if (tvCheckInPrompt != null) {
-                            tvCheckInPrompt.setText("🎁 Điểm danh Ngày "
-                                    + checkInStatus.getCurrentCycleDay() + ": "
-                                    + checkInStatus.getTodayReward().getLabel());
-                        }
-                    } else {
-                        layoutDailyCheckInBar.setVisibility(View.GONE);
-                    }
                 }
                 if (milestoneNotice != null) {
                     android.widget.Toast.makeText(MainActivity.this,
@@ -307,38 +284,6 @@ public class MainActivity extends AppCompatActivity {
         if (pbDashboardXp != null) {
             pbDashboardXp.setProgress(lp.getProgressPercent());
         }
-    }
-
-    private void handleClaimDailyCheckIn(final View anchorView) {
-        xpExecutor.execute(() -> {
-            GamificationProgressEngine engine = new GamificationProgressEngine(MainActivity.this, dbHelper);
-            final DailyCheckInHelper.CheckInReward reward = engine.claimDailyCheckIn();
-            if (reward == null) return;
-
-            final XpLevelCalculator.LevelProgress updatedLevel = engine.getCurrentLevelProgress();
-            final int newLevelUp = engine.consumeLevelUpIfAny();
-            final int freeSpins = engine.getStore().getFreeSpinCount();
-
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                GamificationFeedbackHelper.playTaskCompleteFeedback(
-                        MainActivity.this, anchorView, reward.getXpBonus(), newLevelUp > 0
-                );
-                if (layoutDailyCheckInBar != null) {
-                    layoutDailyCheckInBar.setVisibility(View.GONE);
-                }
-                if (btnDashboardWheel != null) {
-                    btnDashboardWheel.setText(freeSpins > 0 ? ("🎡 Free (" + freeSpins + ")") : "🎡 Quay");
-                }
-                bindLevelProgressUi(updatedLevel);
-                android.widget.Toast.makeText(MainActivity.this,
-                        "🎉 Điểm danh Ngày " + reward.getDayNumber() + ": " + reward.getLabel(),
-                        android.widget.Toast.LENGTH_SHORT).show();
-                if (newLevelUp > 0) {
-                    showLevelUpDialog(newLevelUp);
-                }
-            });
-        });
     }
 
     private void handleClaimQuest(final DailyQuest quest, final View anchorView) {

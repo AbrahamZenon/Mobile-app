@@ -93,36 +93,6 @@ public class GamificationProgressEngine {
         return false;
     }
 
-    public DailyCheckInHelper.CheckInStatus getCheckInStatus() {
-        String today = StatisticsDateUtils.getTodayDateString();
-        return DailyCheckInHelper.evaluateCheckInStatus(
-                store.getLastCheckInDate(), store.getCheckInCycleDay(), today
-        );
-    }
-
-    /**
-     * Thực hiện điểm danh nhận quà ngày 1..7. Trả về null nếu hôm nay đã điểm danh rồi.
-     */
-    public DailyCheckInHelper.CheckInReward claimDailyCheckIn() {
-        DailyCheckInHelper.CheckInStatus status = getCheckInStatus();
-        if (!status.canCheckInToday()) {
-            return null;
-        }
-        String today = StatisticsDateUtils.getTodayDateString();
-        DailyCheckInHelper.CheckInReward reward = status.getTodayReward();
-        store.recordCheckIn(today, status.getCurrentCycleDay());
-        if (reward.getXpBonus() > 0) {
-            store.addExtraBonusXp(reward.getXpBonus());
-        }
-        if (reward.getFreeSpins() > 0) {
-            store.addFreeSpins(reward.getFreeSpins());
-        }
-        if (reward.getStreakShields() > 0) {
-            store.addStreakShields(reward.getStreakShields());
-        }
-        return reward;
-    }
-
     /**
      * Kiểm tra và áp dụng cả Hệ số Streak (+10%/+25%/+50%) lẫn Bùa Nhân Đôi XP (nếu còn lượt).
      *

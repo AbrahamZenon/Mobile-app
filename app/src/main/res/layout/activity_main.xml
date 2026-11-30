@@ -241,47 +241,6 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Daily Check-In 7-Day Escalating Bar (hides once claimed today) -->
-                <LinearLayout
-                    android:id="@+id/layoutDailyCheckInBar"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_duo_card_gold"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="6dp"
-                    android:visibility="gone">
-
-                    <TextView
-                        android:id="@+id/tvCheckInPrompt"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="🎁 Điểm danh Ngày 1: +10 XP"
-                        android:textColor="@color/text_primary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <androidx.appcompat.widget.AppCompatButton
-                        android:id="@+id/btnClaimCheckIn"
-                        android:layout_width="wrap_content"
-                        android:layout_height="28dp"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/btn_duo_green"
-                        android:minWidth="82dp"
-                        android:minHeight="0dp"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="0dp"
-                        android:text="NHẬN QUÀ"
-                        android:textColor="@color/surface"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
                 <!-- Daily Quests Dynamic List -->
                 <LinearLayout
                     android:id="@+id/layoutDashboardDailyQuests"

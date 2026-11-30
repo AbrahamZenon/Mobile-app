@@ -27,8 +27,6 @@ public class DailyQuestStore {
     private static final String KEY_DOUBLE_XP_CHARGES = "double_xp_charges";
     private static final String KEY_SHIELDED_DATES = "streak_shielded_dates";
     private static final String KEY_SPIN_HISTORY = "wheel_spin_history_v1";
-    private static final String KEY_LAST_CHECKIN_DATE = "last_check_in_date";
-    private static final String KEY_CHECKIN_CYCLE_DAY = "check_in_cycle_day";
     private static final String KEY_DAILY_FREE_SPIN_DATE = "daily_free_spin_date";
     private static final String KEY_WHEEL_PITY_COUNT = "wheel_pity_count";
     private static final String KEY_MILESTONE_PREFIX = "streak_milestone_claimed_";
@@ -188,22 +186,6 @@ public class DailyQuestStore {
 
     public void setSoundEnabled(boolean enabled) {
         prefs.edit().putBoolean(KEY_SOUND_ENABLED, enabled).apply();
-    }
-
-    public String getLastCheckInDate() {
-        return prefs.getString(KEY_LAST_CHECKIN_DATE, "");
-    }
-
-    public int getCheckInCycleDay() {
-        return prefs.getInt(KEY_CHECKIN_CYCLE_DAY, 0);
-    }
-
-    public void recordCheckIn(String dateYmd, int cycleDay) {
-        if (dateYmd == null) return;
-        prefs.edit()
-                .putString(KEY_LAST_CHECKIN_DATE, dateYmd.trim())
-                .putInt(KEY_CHECKIN_CYCLE_DAY, Math.max(1, Math.min(7, cycleDay)))
-                .apply();
     }
 
     public boolean hasGrantedDailyFreeSpin(String dateYmd) {
