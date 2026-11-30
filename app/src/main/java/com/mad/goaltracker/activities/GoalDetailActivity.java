@@ -17,14 +17,18 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.mad.goaltracker.BuildConfig;
 import com.mad.goaltracker.R;
 import com.mad.goaltracker.adapters.TaskAdapter;
+import com.mad.goaltracker.ai.AiTaskSuggestionService;
 import com.mad.goaltracker.database.DatabaseHelper;
 import com.mad.goaltracker.models.Goal;
 import com.mad.goaltracker.models.Task;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter.OnTaskStatusChangeListener {
 
@@ -33,8 +37,9 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
 
     private TextView tvDetailTitle, tvDetailDesc, tvDetailCategory, tvDetailDifficulty, tvDetailDeadline, tvDetailProgressText, tvEmptyTasks;
     private ProgressBar progressBarDetail;
-    private Button btnOpenJournal, btnAddTask;
+    private Button btnOpenJournal, btnAddTask, btnAiSuggestTasks;
     private ImageButton btnDeleteGoal;
+    private final ExecutorService aiExecutor = Executors.newSingleThreadExecutor();
     private EditText etTaskTitle;
     private Spinner spPlanType, spTaskPriority;
     private RecyclerView rvTasks;
@@ -78,6 +83,7 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
         btnDeleteGoal = findViewById(R.id.btnDeleteGoal);
         etTaskTitle = findViewById(R.id.etTaskTitle);
         btnAddTask = findViewById(R.id.btnAddTask);
+        btnAiSuggestTasks = findViewById(R.id.btnAiSuggestTasks);
         spPlanType = findViewById(R.id.spPlanType);
         spTaskPriority = findViewById(R.id.spTaskPriority);
         rvTasks = findViewById(R.id.rvTasks);
@@ -130,6 +136,8 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
             loadTasks();
             refreshGoalProgress();
         });
+
+        btnAiSuggestTasks.setOnClickListener(v -> requestAiSuggestions());
 
         btnOpenJournal.setOnClickListener(v -> {
             Intent intent = new Intent(GoalDetailActivity.this, JournalActivity.class);
@@ -202,5 +210,79 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
         dbHelper.deleteTask(task.getId(), goal.getId());
         refreshGoalProgress();
         loadTasks();
+    }
+
+    private void requestAiSuggestions() {
+        btnAiSuggestTasks.setEnabled(false);
+        btnAiSuggestTasks.setText("⏳ Đang gợi ý...");
+
+        List<Task> existingTasks = dbHelper.getTasksByGoal(goal.getId());
+        List<String> existingTitles = new ArrayList<>();
+        for (Task t : existingTasks) {
+            if (t.getTitle() != null) {
+                existingTitles.add(t.getTitle());
+            }
+        }
+
+        aiExecutor.execute(() -> {
+            AiTaskSuggestionService.SuggestionResult result =
+                    AiTaskSuggestionService.suggestTasks(goal, existingTitles, BuildConfig.GEMINI_API_KEY);
+
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                btnAiSuggestTasks.setEnabled(true);
+                btnAiSuggestTasks.setText("✨ AI Gợi ý");
+
+                if (result.tasks.isEmpty()) {
+                    Toast.makeText(this, "Không còn gợi ý mới nào chưa có trong kế hoạch.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                showAiSuggestionsDialog(result);
+            });
+        });
+    }
+
+    private void showAiSuggestionsDialog(AiTaskSuggestionService.SuggestionResult result) {
+        List<AiTaskSuggestionService.SuggestedTask> suggestions = result.tasks;
+        CharSequence[] labels = new CharSequence[suggestions.size()];
+        boolean[] checked = new boolean[suggestions.size()];
+
+        for (int i = 0; i < suggestions.size(); i++) {
+            AiTaskSuggestionService.SuggestedTask s = suggestions.get(i);
+            labels[i] = s.title + "\n[" + s.priority + " • " + s.planType + " • Hạn: " + s.dueDate + "]";
+            checked[i] = true;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle(result.statusMessage)
+                .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton("Thêm các mục đã chọn", (dialog, which) -> {
+                    int addedCount = 0;
+                    for (int i = 0; i < suggestions.size(); i++) {
+                        if (checked[i]) {
+                            AiTaskSuggestionService.SuggestedTask s = suggestions.get(i);
+                            Task newTask = new Task(goal.getId(), s.title, s.priority, s.planType, s.dueDate);
+                            dbHelper.insertTask(newTask);
+                            addedCount++;
+                        }
+                    }
+                    if (addedCount > 0) {
+                        loadTasks();
+                        refreshGoalProgress();
+                        Toast.makeText(this, "Đã thêm " + addedCount + " hành động từ gợi ý!", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this, "Chưa có mục nào được chọn.", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Đóng", null)
+                .show();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        aiExecutor.shutdownNow();
     }
 }

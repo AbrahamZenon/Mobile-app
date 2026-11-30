@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Quyền kết nối mạng cho tính năng AI gợi ý kế hoạch -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Quyền phục hồi lịch nhắc nhở sau khi thiết bị khởi động lại -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
