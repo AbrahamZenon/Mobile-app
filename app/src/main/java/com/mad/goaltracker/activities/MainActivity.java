@@ -63,15 +63,14 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout layoutDashboardDailyQuests;
     private CardView cardDashboardGamification;
     private TextView btnDashboardWheel;
+    private TextView tvToggleQuests;
+    private boolean questsExpanded = true;
     private TextView tvDashboardStreak;
     private TextView tvDashboardBadgeCount;
     private TextView tvDashboardLevel;
     private TextView tvDashboardXpText;
     private ProgressBar pbDashboardXp;
     private final ExecutorService xpExecutor = Executors.newSingleThreadExecutor();
-    private MaterialButton btnNavStatistics;
-    private MaterialButton btnNavGamification;
-    private MaterialButton btnNavNotifications;
 
     private String currentCategoryFilter = "Tất cả";
 
@@ -127,14 +126,12 @@ public class MainActivity extends AppCompatActivity {
         layoutDashboardDailyQuests = findViewById(R.id.layoutDashboardDailyQuests);
         cardDashboardGamification = findViewById(R.id.cardDashboardGamification);
         btnDashboardWheel = findViewById(R.id.btnDashboardWheel);
+        tvToggleQuests = findViewById(R.id.tvToggleQuests);
         tvDashboardStreak = findViewById(R.id.tvDashboardStreak);
         tvDashboardBadgeCount = findViewById(R.id.tvDashboardBadgeCount);
         tvDashboardLevel = findViewById(R.id.tvDashboardLevel);
         tvDashboardXpText = findViewById(R.id.tvDashboardXpText);
         pbDashboardXp = findViewById(R.id.pbDashboardXp);
-        btnNavStatistics = findViewById(R.id.btnNavStatistics);
-        btnNavGamification = findViewById(R.id.btnNavGamification);
-        btnNavNotifications = findViewById(R.id.btnNavNotifications);
     }
 
     private void setupRecyclerView() {
@@ -170,21 +167,26 @@ public class MainActivity extends AppCompatActivity {
         // Prompt 8 Navigation Listeners
         View.OnClickListener statsListener = v -> startActivity(new Intent(MainActivity.this, StatisticsActivity.class));
         if (btnStatistics != null) btnStatistics.setOnClickListener(statsListener);
-        if (btnNavStatistics != null) btnNavStatistics.setOnClickListener(statsListener);
 
         View.OnClickListener gamificationListener = v -> startActivity(new Intent(MainActivity.this, GamificationActivity.class));
         if (btnGamification != null) btnGamification.setOnClickListener(gamificationListener);
-        if (btnNavGamification != null) btnNavGamification.setOnClickListener(gamificationListener);
         if (layoutTopHud != null) layoutTopHud.setOnClickListener(gamificationListener);
         if (layoutDashboardQuestHeader != null) layoutDashboardQuestHeader.setOnClickListener(gamificationListener);
         if (cardDashboardGamification != null) cardDashboardGamification.setOnClickListener(gamificationListener);
 
         View.OnClickListener notifListener = v -> startActivity(new Intent(MainActivity.this, NotificationSettingsActivity.class));
         if (btnNotificationSettings != null) btnNotificationSettings.setOnClickListener(notifListener);
-        if (btnNavNotifications != null) btnNavNotifications.setOnClickListener(notifListener);
 
         if (btnDashboardWheel != null) {
             btnDashboardWheel.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, LuckyWheelActivity.class)));
+        }
+
+        if (tvToggleQuests != null && layoutDashboardDailyQuests != null) {
+            tvToggleQuests.setOnClickListener(v -> {
+                questsExpanded = !questsExpanded;
+                layoutDashboardDailyQuests.setVisibility(questsExpanded ? View.VISIBLE : View.GONE);
+                tvToggleQuests.setText(questsExpanded ? "▲" : "▼");
+            });
         }
     }
 

@@ -162,161 +162,123 @@
             android:layout_height="2dp"
             android:background="@color/duo_border" />
 
-        <!-- Duolingo Daily Quests & Quick Nav Card -->
-        <androidx.cardview.widget.CardView
-            android:id="@+id/cardDashboardGamification"
+        <!-- Unified Scrollable Dashboard Body -->
+        <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="14dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginBottom="4dp"
-            app:cardBackgroundColor="@android:color/transparent"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="0dp">
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_duo_card"
                 android:orientation="vertical"
-                android:padding="12dp">
+                android:paddingBottom="88dp">
 
-                <!-- Header: Nhiệm vụ hằng ngày, Quay thưởng & Trophy Badge Pill -->
-                <LinearLayout
-                    android:id="@+id/layoutDashboardQuestHeader"
+                <!-- Duolingo Daily Quests Card -->
+                <androidx.cardview.widget.CardView
+                    android:id="@+id/cardDashboardGamification"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:letterSpacing="0.04"
-                        android:text="NHIỆM VỤ HẰNG NGÀY"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/btnDashboardWheel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
-                        android:background="@drawable/bg_duo_xp_pill"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:paddingHorizontal="9dp"
-                        android:paddingVertical="3dp"
-                        android:text="🎡 Quay"
-                        android:textColor="@color/text_primary"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold" />
+                    android:layout_marginHorizontal="14dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="4dp"
+                    app:cardBackgroundColor="@android:color/transparent"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="0dp">
 
                     <LinearLayout
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_duo_hud_badge"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="9dp"
-                        android:paddingVertical="3dp">
+                        android:background="@drawable/bg_duo_card"
+                        android:orientation="vertical"
+                        android:padding="12dp">
 
-                        <ImageView
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
-                            android:contentDescription="Huy hiệu"
-                            android:src="@drawable/ic_badge_default" />
-
-                        <TextView
-                            android:id="@+id/tvDashboardBadgeCount"
-                            android:layout_width="wrap_content"
+                        <!-- Header: Nhiệm vụ hằng ngày, Quay thưởng, Huy hiệu & Thu gọn -->
+                        <LinearLayout
+                            android:id="@+id/layoutDashboardQuestHeader"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="4dp"
-                            android:text="0 / 8"
-                            android:textColor="@color/text_primary"
-                            android:textSize="11.5sp"
-                            android:textStyle="bold" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:letterSpacing="0.04"
+                                android:text="NHIỆM VỤ HẰNG NGÀY"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/btnDashboardWheel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="6dp"
+                                android:background="@drawable/bg_duo_xp_pill"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:paddingHorizontal="9dp"
+                                android:paddingVertical="3dp"
+                                android:text="🎡 Quay"
+                                android:textColor="@color/text_primary"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_duo_hud_badge"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingHorizontal="9dp"
+                                android:paddingVertical="3dp">
+
+                                <ImageView
+                                    android:layout_width="14dp"
+                                    android:layout_height="14dp"
+                                    android:contentDescription="Huy hiệu"
+                                    android:src="@drawable/ic_badge_default" />
+
+                                <TextView
+                                    android:id="@+id/tvDashboardBadgeCount"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="4dp"
+                                    android:text="0 / 8"
+                                    android:textColor="@color/text_primary"
+                                    android:textSize="11.5sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/tvToggleQuests"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:paddingHorizontal="6dp"
+                                android:paddingVertical="3dp"
+                                android:text="▲"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- Daily Quests Dynamic List -->
+                        <LinearLayout
+                            android:id="@+id/layoutDashboardDailyQuests"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="vertical" />
+
                     </LinearLayout>
-                </LinearLayout>
-
-                <!-- Daily Quests Dynamic List -->
-                <LinearLayout
-                    android:id="@+id/layoutDashboardDailyQuests"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="vertical" />
-
-                <!-- Quick Nav Action Row -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnNavStatistics"
-                        style="@style/Widget.MaterialComponents.Button.TextButton"
-                        android:layout_width="0dp"
-                        android:layout_height="34dp"
-                        android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:padding="0dp"
-                        android:text="@string/nav_statistics"
-                        android:textColor="@color/duo_blue_dark"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        app:icon="@drawable/ic_bar_chart"
-                        app:iconGravity="textStart"
-                        app:iconPadding="4dp"
-                        app:iconSize="15dp"
-                        app:iconTint="@color/duo_blue" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnNavGamification"
-                        style="@style/Widget.MaterialComponents.Button.TextButton"
-                        android:layout_width="0dp"
-                        android:layout_height="34dp"
-                        android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:padding="0dp"
-                        android:text="@string/nav_gamification"
-                        android:textColor="@color/duo_gold_dark"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        app:icon="@drawable/ic_celebration"
-                        app:iconGravity="textStart"
-                        app:iconPadding="4dp"
-                        app:iconSize="15dp"
-                        app:iconTint="@color/duo_gold" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnNavNotifications"
-                        style="@style/Widget.MaterialComponents.Button.TextButton"
-                        android:layout_width="0dp"
-                        android:layout_height="34dp"
-                        android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:padding="0dp"
-                        android:text="@string/nav_notification_settings"
-                        android:textColor="@color/duo_orange_dark"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        app:icon="@drawable/ic_notification"
-                        app:iconGravity="textStart"
-                        app:iconPadding="4dp"
-                        app:iconSize="15dp"
-                        app:iconTint="@color/duo_orange" />
-                </LinearLayout>
-
-            </LinearLayout>
-        </androidx.cardview.widget.CardView>
+                </androidx.cardview.widget.CardView>
 
         <!-- Goals Section Subheader -->
         <LinearLayout
@@ -434,9 +396,11 @@
         <TextView
             android:id="@+id/tvEmptyGoals"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:gravity="center"
             android:lineSpacingExtra="4dp"
+            android:paddingHorizontal="24dp"
+            android:paddingVertical="48dp"
             android:text="Chưa có mục tiêu nào trong danh mục này.\nBấm dấu (+) để bắt đầu hành trình mới!"
             android:textColor="@color/text_secondary"
             android:textSize="15sp"
@@ -447,9 +411,11 @@
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvGoals"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:paddingBottom="88dp" />
+            android:layout_height="wrap_content"
+            android:nestedScrollingEnabled="false" />
+
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
 
     </LinearLayout>
 
