@@ -2,12 +2,15 @@ package com.mad.goaltracker.activities;
 
 import android.app.DatePickerDialog;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.Spinner;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -24,7 +27,9 @@ public class AddEditGoalActivity extends AppCompatActivity {
     private EditText etGoalTitle, etGoalDescription;
     private Spinner spGoalCategory, spGoalDifficulty;
     private RadioGroup rgGoalType;
-    private RadioButton rbShortTerm, rbLongTerm;
+    private RadioButton rbTargetNoDeadline, rbTargetWithDeadline, rbDeadlineNoTarget;
+    private LinearLayout layoutDeadlineSection;
+    private TextView tvDeadlineLabel;
     private Button btnPickDeadline, btnSaveGoal;
 
     private DatabaseHelper dbHelper;
@@ -42,6 +47,7 @@ public class AddEditGoalActivity extends AppCompatActivity {
 
         initViews();
         setupSpinners();
+        setupGoalTypeListener();
         setupDatePicker();
         setupSaveButton();
     }
@@ -52,10 +58,35 @@ public class AddEditGoalActivity extends AppCompatActivity {
         spGoalCategory = findViewById(R.id.spGoalCategory);
         spGoalDifficulty = findViewById(R.id.spGoalDifficulty);
         rgGoalType = findViewById(R.id.rgGoalType);
-        rbShortTerm = findViewById(R.id.rbShortTerm);
-        rbLongTerm = findViewById(R.id.rbLongTerm);
+        rbTargetNoDeadline = findViewById(R.id.rbTargetNoDeadline);
+        rbTargetWithDeadline = findViewById(R.id.rbTargetWithDeadline);
+        rbDeadlineNoTarget = findViewById(R.id.rbDeadlineNoTarget);
+        layoutDeadlineSection = findViewById(R.id.layoutDeadlineSection);
+        tvDeadlineLabel = findViewById(R.id.tvDeadlineLabel);
         btnPickDeadline = findViewById(R.id.btnPickDeadline);
         btnSaveGoal = findViewById(R.id.btnSaveGoal);
+    }
+
+    private void setupGoalTypeListener() {
+        rgGoalType.setOnCheckedChangeListener((group, checkedId) -> {
+            if (checkedId == R.id.rbTargetNoDeadline) {
+                layoutDeadlineSection.setVisibility(View.GONE);
+                selectedDeadline = "";
+                btnPickDeadline.setText("Chọn ngày hoàn thành");
+            } else if (checkedId == R.id.rbDeadlineNoTarget) {
+                layoutDeadlineSection.setVisibility(View.VISIBLE);
+                tvDeadlineLabel.setText("Ngày kết thúc chu kỳ duy trì (*)");
+                if (etGoalTitle.getText().toString().trim().isEmpty()) {
+                    etGoalTitle.setHint("Ví dụ: Duy trì chạy bộ 20 phút mỗi sáng");
+                }
+            } else {
+                layoutDeadlineSection.setVisibility(View.VISIBLE);
+                tvDeadlineLabel.setText("Ngày hạn chót (Deadline) (*)");
+                if (etGoalTitle.getText().toString().trim().isEmpty()) {
+                    etGoalTitle.setHint("Ví dụ: Đạt chứng chỉ IELTS 7.5");
+                }
+            }
+        });
     }
 
     private void setupSpinners() {
@@ -92,7 +123,16 @@ public class AddEditGoalActivity extends AppCompatActivity {
             String desc = etGoalDescription.getText().toString().trim();
             String category = spGoalCategory.getSelectedItem().toString();
             String difficulty = spGoalDifficulty.getSelectedItem().toString();
-            String type = rbShortTerm.isChecked() ? "Ngắn hạn" : "Dài hạn";
+            String type;
+            boolean requiresDeadline = true;
+            if (rbTargetNoDeadline.isChecked()) {
+                type = Goal.TYPE_TARGET_NO_DEADLINE;
+                requiresDeadline = false;
+            } else if (rbDeadlineNoTarget.isChecked()) {
+                type = Goal.TYPE_DEADLINE_NO_TARGET;
+            } else {
+                type = Goal.TYPE_TARGET_WITH_DEADLINE;
+            }
 
             if (title.isEmpty()) {
                 etGoalTitle.setError("Vui lòng nhập tên mục tiêu!");
@@ -100,12 +140,13 @@ public class AddEditGoalActivity extends AppCompatActivity {
                 return;
             }
 
-            if (selectedDeadline.isEmpty()) {
+            if (requiresDeadline && selectedDeadline.isEmpty()) {
                 Toast.makeText(this, "Vui lòng chọn ngày hạn chót (Deadline)!", Toast.LENGTH_SHORT).show();
                 return;
             }
 
-            Goal newGoal = new Goal(title, desc, category, type, difficulty, selectedDeadline);
+            String finalDeadline = requiresDeadline ? selectedDeadline : "";
+            Goal newGoal = new Goal(title, desc, category, type, difficulty, finalDeadline);
             long result = dbHelper.insertGoal(newGoal);
 
             if (result > 0) {

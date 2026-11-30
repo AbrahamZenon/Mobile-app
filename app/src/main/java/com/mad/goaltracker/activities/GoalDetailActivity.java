@@ -93,8 +93,8 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
         tvDetailTitle.setText(goal.getTitle());
         tvDetailDesc.setText(goal.getDescription() != null && !goal.getDescription().isEmpty() ? goal.getDescription() : "Không có mô tả chi tiết.");
         tvDetailCategory.setText(goal.getCategory());
-        tvDetailDifficulty.setText("Độ khó: " + goal.getDifficulty());
-        tvDetailDeadline.setText("Hạn chót: " + goal.getDeadline());
+        tvDetailDifficulty.setText("Độ khó: " + goal.getDifficulty() + " • " + goal.getShortTypeLabel());
+        tvDetailDeadline.setText(goal.hasDeadline() ? ("Hạn chót: " + goal.getDeadline()) : "Thời hạn: Không giới hạn");
         updateProgressViews(goal.getProgress());
     }
 
@@ -128,7 +128,8 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
             String planType = spPlanType.getSelectedItem().toString();
             String priority = spTaskPriority.getSelectedItem().toString();
 
-            Task task = new Task(goal.getId(), title, priority, planType, goal.getDeadline());
+            String dueDate = goal.hasDeadline() ? goal.getDeadline() : "Linh hoạt";
+            Task task = new Task(goal.getId(), title, priority, planType, dueDate);
             dbHelper.insertTask(task);
             etTaskTitle.setText("");
             Toast.makeText(this, "Đã thêm hành động vào kế hoạch!", Toast.LENGTH_SHORT).show();

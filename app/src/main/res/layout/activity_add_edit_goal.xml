@@ -87,11 +87,11 @@
             android:background="@drawable/bg_duo_input"
             android:paddingHorizontal="8dp" />
 
-        <!-- Loại mục tiêu -->
+        <!-- Loại mục tiêu (3 chế độ) -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Thời hạn mục tiêu"
+            android:text="Loại mục tiêu"
             android:textColor="@color/text_primary"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -102,25 +102,35 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:layout_marginBottom="16dp"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
             <RadioButton
-                android:id="@+id/rbShortTerm"
-                android:layout_width="wrap_content"
+                android:id="@+id/rbTargetNoDeadline"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="16dp"
+                android:buttonTint="@color/duo_green"
+                android:text="🎯 Có đích, không thời hạn (theo cột mốc)"
+                android:textColor="@color/text_primary"
+                android:textSize="13.5sp" />
+
+            <RadioButton
+                android:id="@+id/rbTargetWithDeadline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:buttonTint="@color/duo_green"
                 android:checked="true"
-                android:text="Ngắn hạn (&lt; 1 tháng)"
-                android:textColor="@color/text_primary" />
+                android:text="🏁 Có đích, có thời hạn (chốt hạn chót)"
+                android:textColor="@color/text_primary"
+                android:textSize="13.5sp" />
 
             <RadioButton
-                android:id="@+id/rbLongTerm"
-                android:layout_width="wrap_content"
+                android:id="@+id/rbDeadlineNoTarget"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:buttonTint="@color/duo_green"
-                android:text="Dài hạn"
-                android:textColor="@color/text_primary" />
+                android:text="⏳ Có thời hạn, không có đích (rèn thói quen)"
+                android:textColor="@color/text_primary"
+                android:textSize="13.5sp" />
         </RadioGroup>
 
         <!-- Độ khó -->
@@ -141,27 +151,35 @@
             android:background="@drawable/bg_duo_input"
             android:paddingHorizontal="8dp" />
 
-        <!-- Hạn chót Deadline -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Ngày hạn chót (Deadline) (*)"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnPickDeadline"
+        <!-- Hạn chót Deadline (ẩn khi chọn Không thời hạn) -->
+        <LinearLayout
+            android:id="@+id/layoutDeadlineSection"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="24dp"
-            android:background="@drawable/btn_duo_white"
-            android:text="Chọn ngày hoàn thành"
-            android:textAllCaps="false"
-            android:textColor="@color/duo_blue_dark"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvDeadlineLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Ngày hạn chót (Deadline) (*)"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnPickDeadline"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="24dp"
+                android:background="@drawable/btn_duo_white"
+                android:text="Chọn ngày hoàn thành"
+                android:textAllCaps="false"
+                android:textColor="@color/duo_blue_dark"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <!-- Nút Lưu 3D Duolingo -->
         <androidx.appcompat.widget.AppCompatButton

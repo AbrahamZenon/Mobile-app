@@ -46,9 +46,9 @@ public class GoalAdapter extends RecyclerView.Adapter<GoalAdapter.GoalViewHolder
         Goal goal = goalList.get(position);
         holder.tvTitle.setText(goal.getTitle());
         holder.tvCategory.setText(goal.getCategory());
-        holder.tvDeadline.setText("Hạn: " + goal.getDeadline());
+        holder.tvDeadline.setText(goal.hasDeadline() ? ("Hạn: " + goal.getDeadline()) : "Không thời hạn");
         holder.tvDifficulty.setText(goal.getDifficulty());
-        holder.tvType.setText(goal.getType());
+        holder.tvType.setText(goal.getShortTypeLabel());
         holder.progressBar.setProgress(goal.getProgress());
         holder.tvProgressText.setText(goal.getProgress() + "%");
 

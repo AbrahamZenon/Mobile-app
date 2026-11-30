@@ -3,13 +3,17 @@ package com.mad.goaltracker.models;
 import java.io.Serializable;
 
 public class Goal implements Serializable {
+    public static final String TYPE_TARGET_NO_DEADLINE = "Có đích, không thời hạn";
+    public static final String TYPE_TARGET_WITH_DEADLINE = "Có đích, có thời hạn";
+    public static final String TYPE_DEADLINE_NO_TARGET = "Có thời hạn, không có đích";
+
     private int id;
     private String title;
     private String description;
     private String category; // Sức khỏe, Công việc, Học tập, Tài chính, Sở thích
-    private String type;     // Ngắn hạn (Short-term), Dài hạn (Long-term)
+    private String type;     // 3 loại mục tiêu: Có đích không thời hạn / Có đích có thời hạn / Có thời hạn không có đích
     private String difficulty; // Dễ, Trung bình, Khó
-    private String deadline; // YYYY-MM-DD
+    private String deadline; // YYYY-MM-DD hoặc rỗng nếu không thời hạn
     private int progress;    // 0 đến 100%
     private boolean isCompleted;
     private String createdAt;
@@ -63,6 +67,25 @@ public class Goal implements Serializable {
 
     public String getDeadline() { return deadline; }
     public void setDeadline(String deadline) { this.deadline = deadline; }
+
+    public boolean hasDeadline() {
+        return deadline != null && !deadline.trim().isEmpty();
+    }
+
+    public boolean isHabitOnly() {
+        return TYPE_DEADLINE_NO_TARGET.equals(type);
+    }
+
+    public boolean isTargetNoDeadline() {
+        return TYPE_TARGET_NO_DEADLINE.equals(type);
+    }
+
+    public String getShortTypeLabel() {
+        if (TYPE_TARGET_NO_DEADLINE.equals(type)) return "Có đích • Mở";
+        if (TYPE_TARGET_WITH_DEADLINE.equals(type)) return "Có đích • Hạn";
+        if (TYPE_DEADLINE_NO_TARGET.equals(type)) return "Thói quen • Hạn";
+        return type != null ? type : "";
+    }
 
     public int getProgress() { return progress; }
     public void setProgress(int progress) { this.progress = progress; }

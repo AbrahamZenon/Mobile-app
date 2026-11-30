@@ -50,12 +50,12 @@ public class AiTaskSuggestionTest {
     }
 
     @Test
-    public void generateOfflineSuggestions_adaptsToEnglishAndHardDifficulty() {
+    public void generateOfflineSuggestions_adaptsToEnglishAndHardDifficultyWithMoreTasks() {
         Goal goal = new Goal(
                 "Đạt 7.0 IELTS trong 30 ngày",
                 "Luyện nghe nói đọc viết mỗi ngày",
                 "Học tập",
-                "Ngắn hạn",
+                Goal.TYPE_TARGET_WITH_DEADLINE,
                 "Khó",
                 "2099-12-31"
         );
@@ -63,9 +63,57 @@ public class AiTaskSuggestionTest {
         List<AiTaskSuggestionService.SuggestedTask> tasks =
                 AiTaskSuggestionService.generateOfflineSuggestions(goal, null);
 
-        assertEquals(5, tasks.size());
-        assertTrue(tasks.get(0).title.contains("30"));
-        assertTrue(tasks.get(4).title.contains("dự phòng"));
+        assertEquals(8, tasks.size());
+        assertTrue(tasks.stream().anyMatch(t -> t.title.contains("30")));
+        assertTrue(tasks.stream().anyMatch(t -> t.title.contains("dự phòng")));
+    }
+
+    @Test
+    public void generateOfflineSuggestions_targetNoDeadlineUsesFlexibleDueDateAndMilestones() {
+        Goal goal = new Goal(
+                "Tiết kiệm quỹ dự phòng 50 triệu",
+                "Tích lũy bền vững",
+                "Tài chính",
+                Goal.TYPE_TARGET_NO_DEADLINE,
+                "Trung bình",
+                ""
+        );
+
+        assertFalse(goal.hasDeadline());
+        assertTrue(goal.isTargetNoDeadline());
+        assertEquals("Có đích • Mở", goal.getShortTypeLabel());
+
+        List<AiTaskSuggestionService.SuggestedTask> tasks =
+                AiTaskSuggestionService.generateOfflineSuggestions(goal, null);
+
+        assertEquals(8, tasks.size());
+        for (AiTaskSuggestionService.SuggestedTask t : tasks) {
+            assertEquals("Linh hoạt", t.dueDate);
+        }
+        assertTrue(tasks.stream().anyMatch(t -> t.title.contains("25% - 50% - 75% - 100%")));
+    }
+
+    @Test
+    public void generateOfflineSuggestions_habitOnlySuggestsConsistencyAndTwoMinuteRule() {
+        Goal goal = new Goal(
+                "Chạy bộ 20 phút mỗi sáng",
+                "Rèn thể lực đều đặn",
+                "Sức khỏe",
+                Goal.TYPE_DEADLINE_NO_TARGET,
+                "Trung bình",
+                "2099-12-31"
+        );
+
+        assertTrue(goal.hasDeadline());
+        assertTrue(goal.isHabitOnly());
+        assertEquals("Thói quen • Hạn", goal.getShortTypeLabel());
+
+        List<AiTaskSuggestionService.SuggestedTask> tasks =
+                AiTaskSuggestionService.generateOfflineSuggestions(goal, null);
+
+        assertEquals(8, tasks.size());
+        assertTrue(tasks.stream().anyMatch(t -> t.title.contains("khung giờ vàng")));
+        assertTrue(tasks.stream().anyMatch(t -> t.title.contains("quy tắc 2 phút")));
     }
 
     @Test
@@ -74,22 +122,22 @@ public class AiTaskSuggestionTest {
                 "Chạy bộ 5km mỗi tuần",
                 "Tăng sức bền",
                 "Sức khỏe",
-                "Ngắn hạn",
+                Goal.TYPE_TARGET_WITH_DEADLINE,
                 "Trung bình",
                 "2020-01-15"
         );
 
         List<String> existing = Arrays.asList(
-                "Ghi lại chỉ số cơ thể & mức độ mệt mỏi cuối tuần"
+                "Đo chỉ số nền ban đầu & chuẩn bị lịch tập phù hợp thể lực"
         );
 
         List<AiTaskSuggestionService.SuggestedTask> tasks =
                 AiTaskSuggestionService.generateOfflineSuggestions(goal, existing);
 
-        assertEquals(3, tasks.size());
+        assertEquals(6, tasks.size());
         for (AiTaskSuggestionService.SuggestedTask task : tasks) {
             assertEquals("2020-01-15", task.dueDate);
-            assertFalse(task.title.equalsIgnoreCase("Ghi lại chỉ số cơ thể & mức độ mệt mỏi cuối tuần"));
+            assertFalse(task.title.equalsIgnoreCase("Đo chỉ số nền ban đầu & chuẩn bị lịch tập phù hợp thể lực"));
         }
     }
 
@@ -99,7 +147,7 @@ public class AiTaskSuggestionTest {
                 "Tiết kiệm quỹ dự phòng",
                 "Quản lý chi tiêu cá nhân",
                 "Tài chính",
-                "Dài hạn",
+                Goal.TYPE_TARGET_WITH_DEADLINE,
                 "Trung bình",
                 "2099-12-31"
         );
@@ -108,7 +156,7 @@ public class AiTaskSuggestionTest {
                 AiTaskSuggestionService.suggestTasks(goal, null, "");
 
         assertFalse(result.fromAi);
-        assertFalse(result.tasks.isEmpty());
-        assertTrue(result.statusMessage.contains("Ngoại tuyến"));
+        assertEquals(7, result.tasks.size());
+        assertTrue(result.statusMessage.contains("ngoại tuyến"));
     }
 }

@@ -18,6 +18,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -25,6 +26,10 @@ import java.util.regex.Pattern;
  * Dịch vụ gợi ý chia nhỏ mục tiêu thành danh sách hành động (Task).
  * Kiến trúc Hybrid: ưu tiên gọi Gemini REST API (gemini-2.5-flash) khi có mạng và API key hợp lệ,
  * tự động chuyển sang Smart Offline Breakdown Engine khi ngoại tuyến hoặc gặp lỗi API.
+ * Hỗ trợ đầy đủ 3 loại mục tiêu:
+ * 1. Có đích, không thời hạn
+ * 2. Có đích, có thời hạn
+ * 3. Có thời hạn, không có đích (rèn thói quen / duy trì chu kỳ)
  */
 public class AiTaskSuggestionService {
 
@@ -32,7 +37,7 @@ public class AiTaskSuggestionService {
             "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
     private static final int CONNECT_TIMEOUT_MS = 8000;
     private static final int READ_TIMEOUT_MS = 10000;
-    private static final int MAX_SUGGESTIONS = 6;
+    private static final int MAX_SUGGESTIONS = 8;
 
     public static class SuggestedTask {
         public final String title;
@@ -78,7 +83,7 @@ public class AiTaskSuggestionService {
                     return new SuggestionResult(
                             parsed,
                             true,
-                            "✨ Gợi ý từ Gemini AI");
+                            "✨ Gợi ý thông minh từ Gemini AI (" + parsed.size() + " bước)");
                 }
             } catch (Exception ignored) {
                 // Tự động fallback xuống Smart Offline Engine bên dưới
@@ -89,7 +94,7 @@ public class AiTaskSuggestionService {
         return new SuggestionResult(
                 offlineTasks,
                 false,
-                "⚡ Gợi ý thông minh (Ngoại tuyến)");
+                "⚡ Gợi ý thông minh ngoại tuyến (" + offlineTasks.size() + " bước)");
     }
 
     private static String callGeminiApi(Goal goal, List<String> existingTitles, String apiKey)
@@ -111,7 +116,7 @@ public class AiTaskSuggestionService {
         String prompt = buildPrompt(goal, existingTitles);
         String body = "{\"contents\":[{\"parts\":[{\"text\":\""
                 + escapeJson(prompt)
-                + "\"}]}],\"generationConfig\":{\"temperature\":0.4,\"responseMimeType\":\"application/json\"}}";
+                + "\"}]}],\"generationConfig\":{\"temperature\":0.5,\"responseMimeType\":\"application/json\"}}";
 
         try (OutputStream os = conn.getOutputStream()) {
             os.write(body.getBytes(StandardCharsets.UTF_8));
@@ -130,29 +135,48 @@ public class AiTaskSuggestionService {
 
     static String buildPrompt(Goal goal, List<String> existingTitles) {
         StringBuilder sb = new StringBuilder();
-        sb.append("Bạn là trợ lý lập kế hoạch cá nhân. Hãy chia nhỏ mục tiêu sau thành 5 hành động (tasks) cụ thể, ngắn gọn bằng tiếng Việt.\n");
+        sb.append("Bạn là chuyên gia lập kế hoạch và xây dựng thói quen cá nhân. ")
+                .append("Hãy chia nhỏ mục tiêu sau thành 7 đến 8 hành động (tasks) thật cụ thể, thực tế và theo trình tự hợp lý bằng tiếng Việt.\n");
         sb.append("Mục tiêu: ").append(safeStr(goal.getTitle())).append("\n");
         if (goal.getDescription() != null && !goal.getDescription().trim().isEmpty()) {
             sb.append("Mô tả: ").append(goal.getDescription().trim()).append("\n");
         }
         sb.append("Danh mục: ").append(safeStr(goal.getCategory())).append("\n");
         sb.append("Độ khó: ").append(safeStr(goal.getDifficulty())).append("\n");
-        sb.append("Chu kỳ: ").append(safeStr(goal.getType())).append("\n");
-        sb.append("Hạn chót: ").append(safeStr(goal.getDeadline())).append("\n");
+        sb.append("Loại mục tiêu: ").append(safeStr(goal.getType())).append("\n");
+
+        if (goal.isTargetNoDeadline()) {
+            sb.append("Chiến lược: Đây là mục tiêu CÓ ĐÍCH, KHÔNG THỜI HẠN. Hãy chia thành các cột mốc tăng dần (khởi động -> nền tảng -> tăng tốc -> kiểm tra cột mốc -> về đích), không gây áp lực deadline gấp.\n");
+        } else if (goal.isHabitOnly()) {
+            sb.append("Chiến lược: Đây là mục tiêu CÓ THỜI HẠN, KHÔNG CÓ ĐÍCH (rèn thói quen/duy trì). Hãy gợi ý các hành động lặp lại hằng ngày/hằng tuần, mẹo giữ nhịp độ, xử lý ngày lười và tổng kết cuối chu kỳ.\n");
+        } else {
+            sb.append("Chiến lược: Đây là mục tiêu CÓ ĐÍCH VÀ CÓ THỜI HẠN. Hãy lập kế hoạch ngược từ hạn chót: khởi động nhanh -> phần lõi -> rà soát tiến độ -> về đích.\n");
+        }
+
+        if (goal.hasDeadline()) {
+            long daysLeft = computeDaysUntilDeadline(goal.getDeadline());
+            sb.append("Hạn chót: ").append(goal.getDeadline().trim());
+            if (daysLeft >= 0) {
+                sb.append(" (còn ").append(daysLeft).append(" ngày)");
+            }
+            sb.append("\n");
+        } else {
+            sb.append("Hạn chót: Không thời hạn\n");
+        }
+
         if (existingTitles != null && !existingTitles.isEmpty()) {
-            sb.append("Không trùng với các task đã có: ").append(String.join(", ", existingTitles)).append("\n");
+            sb.append("Không trùng hoặc lặp ý với các task đã có: ").append(String.join(", ", existingTitles)).append("\n");
         }
         sb.append("Trả về ĐÚNG 1 mảng JSON (không thêm giải thích), mỗi phần tử có các trường: ")
-                .append("title (string, tối đa 60 ký tự), ")
+                .append("title (string, rõ nghĩa, tối đa 70 ký tự), ")
                 .append("priority (chỉ dùng \"Cao\", \"Trung bình\", hoặc \"Thấp\"), ")
                 .append("planType (chỉ dùng \"Hàng ngày\" hoặc \"Hàng tuần\"), ")
-                .append("offsetDays (số nguyên từ 1 đến 14).");
+                .append("offsetDays (số nguyên từ 1 đến 21).");
         return sb.toString();
     }
 
     /**
-     * Trích xuất phần text bên trong JSON response của Gemini API bằng parser thuần Java
-     * (tránh lỗi org.json stub khi chạy JVM unit tests).
+     * Trích xuất phần text bên trong JSON response của Gemini API bằng parser thuần Java.
      */
     static String extractCandidateText(String geminiResponseJson) {
         if (geminiResponseJson == null || geminiResponseJson.trim().isEmpty()) {
@@ -215,8 +239,9 @@ public class AiTaskSuggestionService {
     }
 
     /**
-     * Smart Offline Breakdown Engine: phân tích tiêu đề, mô tả, danh mục và độ khó
-     * để sinh ra 4-5 bước hành động sát thực tế khi không có mạng/API key.
+     * Smart Offline Breakdown Engine:
+     * Phân tích loại mục tiêu (3 chế độ), lĩnh vực, độ khó, số liệu trong tiêu đề và số ngày còn lại
+     * để sinh ra 6-8 bước hành động sát thực tế và thông minh hơn khi ngoại tuyến.
      */
     public static List<SuggestedTask> generateOfflineSuggestions(
             Goal goal,
@@ -231,99 +256,165 @@ public class AiTaskSuggestionService {
         String combined = (title + " " + desc).toLowerCase(Locale.ROOT);
         String category = safeStr(goal.getCategory()).toLowerCase(Locale.ROOT);
         String difficulty = safeStr(goal.getDifficulty()).toLowerCase(Locale.ROOT);
-        String defaultPlan = "hàng ngày".equalsIgnoreCase(safeStr(goal.getType()))
-                ? "Hàng ngày" : "Hàng tuần";
-        String deadline = goal.getDeadline();
+        String deadline = goal.hasDeadline() ? goal.getDeadline().trim() : "";
+
+        long daysLeft = goal.hasDeadline() ? computeDaysUntilDeadline(deadline) : -1;
+        boolean isUrgent = daysLeft >= 0 && daysLeft <= 7;
+        String habitOrWeekly = goal.isHabitOnly() ? "Hàng ngày" : "Hàng tuần";
 
         String extractedNumber = extractFirstNumber(combined);
 
-        if (containsAny(combined, "ielts", "toeic", "tiếng anh", "english", "từ vựng", "ngữ pháp")) {
+        if (containsAny(combined, "ielts", "toeic", "tiếng anh", "english", "từ vựng", "ngữ pháp", "ngoại ngữ", "nhật", "hàn", "trung")) {
             String vocabTarget = extractedNumber != null ? extractedNumber : "20";
             candidates.add(new SuggestedTask(
-                    "Đọc hiểu & ghi chú " + vocabTarget + " từ vựng/mẫu câu trọng tâm",
-                    "Cao", "Hàng ngày", computeDueDate(1, deadline)));
-            candidates.add(new SuggestedTask(
-                    "Luyện nghe chủ động 20 phút kèm chép chính tả",
-                    "Cao", "Hàng ngày", computeDueDate(2, deadline)));
-            candidates.add(new SuggestedTask(
-                    "Làm 1 đề luyện tập và phân tích lỗi sai chi tiết",
-                    "Trung bình", "Hàng tuần", computeDueDate(5, deadline)));
-            candidates.add(new SuggestedTask(
-                    "Ôn lại flashcard các phần hay nhầm lẫn",
-                    "Thấp", "Hàng ngày", computeDueDate(3, deadline)));
-        } else if (containsAny(combined, "code", "java", "android", "kotlin", "python", "lập trình", "app", "project", "đồ án")) {
-            candidates.add(new SuggestedTask(
-                    "Phác thảo cấu trúc & chia nhỏ module cho: " + shorten(title, 28),
+                    "Kiểm tra trình độ đầu vào & chốt giáo trình trọng tâm",
                     "Cao", "Hàng tuần", computeDueDate(1, deadline)));
             candidates.add(new SuggestedTask(
-                    "Hoàn thành phần lõi (core logic) và xử lý dữ liệu",
+                    "Học & đặt câu ví dụ với " + vocabTarget + " từ vựng/mẫu câu mới",
+                    "Cao", "Hàng ngày", computeDueDate(1, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Luyện nghe chủ động 20 phút kèm chép chính tả/shadowing",
+                    "Cao", "Hàng ngày", computeDueDate(2, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Đọc 1 bài ngắn theo chủ đề mục tiêu và gạch ý chính",
+                    "Trung bình", "Hàng ngày", computeDueDate(3, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Ôn lại flashcard các phần hay sai bằng lặp lại ngắt quãng",
+                    "Trung bình", "Hàng ngày", computeDueDate(4, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Làm 1 bài test mô phỏng và lập bảng phân tích lỗi sai",
+                    "Cao", "Hàng tuần", computeDueDate(6, deadline)));
+        } else if (containsAny(combined, "code", "java", "android", "kotlin", "python", "web", "lập trình", "app", "project", "đồ án", "phần mềm")) {
+            candidates.add(new SuggestedTask(
+                    "Phân rã yêu cầu & vẽ luồng chính cho: " + shorten(title, 28),
+                    "Cao", "Hàng tuần", computeDueDate(1, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Thiết lập khung dự án, dữ liệu mẫu & cấu trúc thư mục",
+                    "Cao", "Hàng tuần", computeDueDate(2, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Hoàn thiện luồng xử lý lõi (core logic) trước tiên",
                     "Cao", "Hàng ngày", computeDueDate(3, deadline)));
             candidates.add(new SuggestedTask(
-                    "Viết unit test và kiểm thử các trường hợp biên",
-                    "Trung bình", "Hàng tuần", computeDueDate(5, deadline)));
+                    "Xây dựng giao diện sạch sẽ, dễ thao tác cho người dùng",
+                    "Trung bình", "Hàng ngày", computeDueDate(4, deadline)));
             candidates.add(new SuggestedTask(
-                    "Rà soát lại UI/UX và dọn dẹp mã nguồn",
-                    "Thấp", "Hàng tuần", computeDueDate(7, deadline)));
-        } else if (containsAny(combined, "chạy", "gym", "thể dục", "giảm cân", "yoga", "bơi", "workout", "sức khỏe")
+                    "Viết unit test & kiểm thử các trường hợp ngoại lệ",
+                    "Cao", "Hàng tuần", computeDueDate(5, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Chạy thử trên thiết bị/máy ảo và dọn dẹp mã nguồn",
+                    "Trung bình", "Hàng tuần", computeDueDate(7, deadline)));
+        } else if (containsAny(combined, "chạy", "gym", "thể dục", "giảm cân", "tăng cân", "yoga", "bơi", "workout", "ngủ", "nước", "sức khỏe")
                 || category.contains("sức khỏe")) {
             String metric = extractedNumber != null ? extractedNumber : "30";
             candidates.add(new SuggestedTask(
-                    "Khởi động kỹ 10 phút trước khi tập: " + shorten(title, 25),
+                    "Đo chỉ số nền ban đầu & chuẩn bị lịch tập phù hợp thể lực",
+                    "Cao", "Hàng tuần", computeDueDate(1, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Khởi động kỹ 10 phút khớp và cơ trước khi vào bài tập",
                     "Trung bình", "Hàng ngày", computeDueDate(1, deadline)));
             candidates.add(new SuggestedTask(
                     "Thực hiện bài tập chính (" + metric + " phút/đơn vị mục tiêu)",
                     "Cao", "Hàng ngày", computeDueDate(2, deadline)));
             candidates.add(new SuggestedTask(
-                    "Ghi lại chỉ số cơ thể & mức độ mệt mỏi cuối tuần",
-                    "Trung bình", "Hàng tuần", computeDueDate(6, deadline)));
+                    "Kiểm soát dinh dưỡng, uống đủ nước & hạn chế đồ ngọt/khuya",
+                    "Trung bình", "Hàng ngày", computeDueDate(3, deadline)));
             candidates.add(new SuggestedTask(
-                    "Đảm bảo uống đủ nước và ngủ đúng giờ để phục hồi",
-                    "Thấp", "Hàng ngày", computeDueDate(3, deadline)));
-        } else if (containsAny(combined, "tiết kiệm", "tài chính", "chi tiêu", "đầu tư", "thu nhập")
+                    "Ngủ đủ giấc và giãn cơ nhẹ để phục hồi sau buổi tập",
+                    "Thấp", "Hàng ngày", computeDueDate(4, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Cân đo/đối chiếu lại chỉ số cơ thể và mức độ bền bỉ cuối tuần",
+                    "Trung bình", "Hàng tuần", computeDueDate(7, deadline)));
+        } else if (containsAny(combined, "tiết kiệm", "tài chính", "chi tiêu", "đầu tư", "thu nhập", "quỹ", "nợ")
                 || category.contains("tài chính")) {
             candidates.add(new SuggestedTask(
-                    "Ghi chép toàn bộ khoản thu chi phát sinh trong ngày",
-                    "Cao", "Hàng ngày", computeDueDate(1, deadline)));
-            candidates.add(new SuggestedTask(
-                    "Trích riêng khoản tiết kiệm cố định ngay đầu chu kỳ",
-                    "Cao", "Hàng tuần", computeDueDate(2, deadline)));
-            candidates.add(new SuggestedTask(
-                    "Rà soát và cắt giảm 1 khoản chi chưa thực sự cần thiết",
-                    "Trung bình", "Hàng tuần", computeDueDate(5, deadline)));
-            candidates.add(new SuggestedTask(
-                    "Đối chiếu tiến độ tài chính với hạn mức đề ra",
-                    "Thấp", "Hàng tuần", computeDueDate(7, deadline)));
-        } else if (category.contains("học tập") || containsAny(combined, "học", "đọc", "ôn", "thi", "sách")) {
-            candidates.add(new SuggestedTask(
-                    "Xác định tài liệu chuẩn và chia nhỏ chương mục cần học",
+                    "Thống kê toàn bộ khoản thu/chi cố định và biến đổi tháng này",
                     "Cao", "Hàng tuần", computeDueDate(1, deadline)));
             candidates.add(new SuggestedTask(
-                    "Học tập trung 1 phiên Pomodoro (25-45 phút) mỗi ngày",
+                    "Trích riêng khoản tiết kiệm/quỹ mục tiêu ngay đầu chu kỳ",
+                    "Cao", "Hàng tuần", computeDueDate(2, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Ghi chép 100% khoản chi phát sinh mỗi ngày trước khi ngủ",
                     "Cao", "Hàng ngày", computeDueDate(2, deadline)));
             candidates.add(new SuggestedTask(
-                    "Tóm tắt kiến thức cốt lõi bằng ghi chú hoặc sơ đồ tư duy",
+                    "Rà soát và cắt giảm ít nhất 1-2 khoản chi chưa cần thiết",
                     "Trung bình", "Hàng tuần", computeDueDate(4, deadline)));
             candidates.add(new SuggestedTask(
-                    "Tự kiểm tra lại nội dung đã học cuối tuần",
+                    "Áp dụng quy tắc chờ 24 giờ trước các món mua ngoài kế hoạch",
+                    "Thấp", "Hàng ngày", computeDueDate(5, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Đối chiếu số dư thực tế với hạn mức đề ra cuối tuần",
+                    "Trung bình", "Hàng tuần", computeDueDate(7, deadline)));
+        } else if (category.contains("học tập") || containsAny(combined, "học", "đọc", "ôn", "thi", "sách", "môn", "bài")) {
+            String unit = extractedNumber != null ? extractedNumber : "1";
+            candidates.add(new SuggestedTask(
+                    "Liệt kê toàn bộ đầu mục/chương cần học và xếp thứ tự ưu tiên",
+                    "Cao", "Hàng tuần", computeDueDate(1, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Học tập trung " + unit + " phiên Pomodoro (25-45 phút) mỗi ngày",
+                    "Cao", "Hàng ngày", computeDueDate(2, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Ghi chú nhanh 3 ý cốt lõi sau mỗi buổi học bằng lời của mình",
+                    "Trung bình", "Hàng ngày", computeDueDate(3, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Vẽ sơ đồ tư duy hoặc tổng hợp công thức/khái niệm trọng tâm",
+                    "Trung bình", "Hàng tuần", computeDueDate(5, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Làm bài tập thực hành/tự kiểm tra không nhìn tài liệu",
+                    "Cao", "Hàng tuần", computeDueDate(6, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Ôn lại các điểm còn hổng kiến thức vào cuối tuần",
                     "Thấp", "Hàng tuần", computeDueDate(7, deadline)));
         } else {
             candidates.add(new SuggestedTask(
-                    "Xác định tiêu chí hoàn thành rõ ràng cho: " + shorten(title, 26),
+                    "Xác định rõ tiêu chí hoàn thành & tài nguyên cho: " + shorten(title, 26),
                     "Cao", "Hàng tuần", computeDueDate(1, deadline)));
             candidates.add(new SuggestedTask(
-                    "Thực hiện bước khởi động đầu tiên trong 20 phút",
-                    "Cao", defaultPlan, computeDueDate(2, deadline)));
+                    "Chia nhỏ thành 3 chặng và thực hiện bước khởi động 20 phút",
+                    "Cao", habitOrWeekly, computeDueDate(2, deadline)));
             candidates.add(new SuggestedTask(
-                    "Hoàn thành phần việc quan trọng nhất trong tuần",
+                    "Dành khung giờ tập trung không xao nhãng cho đầu việc chính",
+                    "Cao", "Hàng ngày", computeDueDate(3, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Ghi lại vướng mắc phát sinh vào nhật ký để xử lý sớm",
                     "Trung bình", "Hàng tuần", computeDueDate(4, deadline)));
             candidates.add(new SuggestedTask(
-                    "Đánh giá tiến độ và điều chỉnh kế hoạch nếu cần",
+                    "Rà soát tiến độ giữa tuần và điều chỉnh thứ tự ưu tiên",
+                    "Trung bình", "Hàng tuần", computeDueDate(5, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Tổng kết kết quả đạt được và lên kế hoạch bước tiếp theo",
                     "Thấp", "Hàng tuần", computeDueDate(7, deadline)));
+        }
+
+        // Bổ sung chiến lược riêng theo 3 loại mục tiêu
+        if (goal.isTargetNoDeadline()) {
+            candidates.add(new SuggestedTask(
+                    "Chốt các cột mốc 25% - 50% - 75% - 100% để tự thưởng khi đạt",
+                    "Trung bình", "Hàng tuần", computeDueDate(3, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Kiểm tra chất lượng đầu ra trước khi chuyển sang cột mốc mới",
+                    "Thấp", "Hàng tuần", computeDueDate(7, deadline)));
+        } else if (goal.isHabitOnly()) {
+            candidates.add(new SuggestedTask(
+                    "Cố định 1 khung giờ vàng mỗi ngày gắn với thói quen sẵn có",
+                    "Cao", "Hàng ngày", computeDueDate(1, deadline)));
+            candidates.add(new SuggestedTask(
+                    "Áp dụng quy tắc 2 phút vào ngày bận để không đứt chuỗi",
+                    "Trung bình", "Hàng ngày", computeDueDate(2, deadline)));
+        } else {
+            // Có đích, có thời hạn (hoặc mục tiêu legacy có deadline)
+            if (isUrgent) {
+                candidates.add(new SuggestedTask(
+                        "Tăng tốc nước rút: ưu tiên hoàn thành phần lõi trước hạn " + deadline,
+                        "Cao", "Hàng ngày", computeDueDate(1, deadline)));
+            }
+            candidates.add(new SuggestedTask(
+                    "Kiểm tra chéo tiến độ khi qua 50% thời gian và rà soát trước hạn",
+                    "Cao", "Hàng tuần", computeDueDate(4, deadline)));
         }
 
         if (difficulty.contains("khó")) {
             candidates.add(new SuggestedTask(
-                    "Kiểm tra chéo rủi ro và chuẩn bị phương án dự phòng",
+                    "Liệt kê rủi ro lớn nhất có thể làm chậm tiến độ & phương án dự phòng",
                     "Cao", "Hàng tuần", computeDueDate(3, deadline)));
         }
 
@@ -343,23 +434,39 @@ public class AiTaskSuggestionService {
     }
 
     static String computeDueDate(int offsetDays, String goalDeadline) {
+        if (goalDeadline == null || goalDeadline.trim().isEmpty()) {
+            return "Linh hoạt";
+        }
         int clampedOffset = Math.max(1, Math.min(30, offsetDays));
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
         Calendar cal = Calendar.getInstance();
         cal.add(Calendar.DAY_OF_YEAR, clampedOffset);
         Date targetDate = cal.getTime();
 
-        if (goalDeadline != null && !goalDeadline.trim().isEmpty()) {
-            try {
-                Date deadlineDate = sdf.parse(goalDeadline.trim());
-                if (deadlineDate != null && targetDate.after(deadlineDate)) {
-                    return sdf.format(deadlineDate);
-                }
-            } catch (ParseException ignored) {
-                // Giữ targetDate nếu deadline không đúng chuẩn yyyy-MM-dd
+        try {
+            Date deadlineDate = sdf.parse(goalDeadline.trim());
+            if (deadlineDate != null && targetDate.after(deadlineDate)) {
+                return sdf.format(deadlineDate);
             }
+        } catch (ParseException ignored) {
+            // Giữ targetDate nếu deadline không đúng chuẩn yyyy-MM-dd
         }
         return sdf.format(targetDate);
+    }
+
+    static long computeDaysUntilDeadline(String goalDeadline) {
+        if (goalDeadline == null || goalDeadline.trim().isEmpty()) {
+            return -1;
+        }
+        try {
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            Date deadlineDate = sdf.parse(goalDeadline.trim());
+            if (deadlineDate == null) return -1;
+            long diffMs = deadlineDate.getTime() - System.currentTimeMillis();
+            return TimeUnit.MILLISECONDS.toDays(diffMs);
+        } catch (ParseException ignored) {
+            return -1;
+        }
     }
 
     private static String normalizePriority(String raw) {
@@ -445,7 +552,7 @@ public class AiTaskSuggestionService {
         if (i >= json.length() || json.charAt(i) != '"') {
             return null;
         }
-        i++; // skip opening quote
+        i++;
 
         StringBuilder sb = new StringBuilder();
         boolean escaped = false;
