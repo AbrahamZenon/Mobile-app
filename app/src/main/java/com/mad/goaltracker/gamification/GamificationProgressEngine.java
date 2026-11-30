@@ -81,17 +81,93 @@ public class GamificationProgressEngine {
     }
 
     /**
-     * Kiểm tra và áp dụng Bùa Nhân Đôi XP (nếu còn lượt) cho một thao tác vừa thưởng baseXp.
+     * Tặng 1 Vé Quay Miễn Phí mỗi ngày mới khi người dùng mở ứng dụng (idempotent trong ngày).
+     */
+    public boolean ensureDailyFreeSpinGranted() {
+        String today = StatisticsDateUtils.getTodayDateString();
+        if (!store.hasGrantedDailyFreeSpin(today)) {
+            store.markDailyFreeSpinGranted(today);
+            store.addFreeSpins(1);
+            return true;
+        }
+        return false;
+    }
+
+    public DailyCheckInHelper.CheckInStatus getCheckInStatus() {
+        String today = StatisticsDateUtils.getTodayDateString();
+        return DailyCheckInHelper.evaluateCheckInStatus(
+                store.getLastCheckInDate(), store.getCheckInCycleDay(), today
+        );
+    }
+
+    /**
+     * Thực hiện điểm danh nhận quà ngày 1..7. Trả về null nếu hôm nay đã điểm danh rồi.
+     */
+    public DailyCheckInHelper.CheckInReward claimDailyCheckIn() {
+        DailyCheckInHelper.CheckInStatus status = getCheckInStatus();
+        if (!status.canCheckInToday()) {
+            return null;
+        }
+        String today = StatisticsDateUtils.getTodayDateString();
+        DailyCheckInHelper.CheckInReward reward = status.getTodayReward();
+        store.recordCheckIn(today, status.getCurrentCycleDay());
+        if (reward.getXpBonus() > 0) {
+            store.addExtraBonusXp(reward.getXpBonus());
+        }
+        if (reward.getFreeSpins() > 0) {
+            store.addFreeSpins(reward.getFreeSpins());
+        }
+        if (reward.getStreakShields() > 0) {
+            store.addStreakShields(reward.getStreakShields());
+        }
+        return reward;
+    }
+
+    /**
+     * Kiểm tra và áp dụng cả Hệ số Streak (+10%/+25%/+50%) lẫn Bùa Nhân Đôi XP (nếu còn lượt).
      *
-     * @return Tổng XP thực nhận (baseXp * 2 nếu có bùa, ngược lại baseXp)
+     * @return Tổng XP thực nhận
      */
     public int tryApplyDoubleXpBonus(int baseXp) {
         if (baseXp <= 0) return 0;
-        if (store.consumeDoubleXpCharge()) {
-            store.addExtraBonusXp(baseXp);
-            return baseXp * 2;
+        int currentStreak = getCombinedStreakSummary().getCurrentStreak();
+        boolean usedDouble = store.consumeDoubleXpCharge();
+        int effectiveXp = DailyCheckInHelper.computeEffectiveActionXp(baseXp, currentStreak, usedDouble);
+        int extra = effectiveXp - baseXp;
+        if (extra > 0) {
+            store.addExtraBonusXp(extra);
         }
-        return baseXp;
+        return effectiveXp;
+    }
+
+    /**
+     * Kiểm tra xem người dùng có hoạt động thật trong ngày hôm nay chưa (Task hoàn thành hoặc Nhật ký).
+     */
+    public boolean hasActivityToday() {
+        String today = StatisticsDateUtils.getTodayDateString();
+        return dbHelper.getCompletedTasksCountByDate(today) > 0
+                || dbHelper.getJournalsCountByDate(today) > 0;
+    }
+
+    /**
+     * Tự động trao thưởng nóng cho các cột mốc Streak (3/7/14/30 ngày) nếu chưa nhận.
+     */
+    public String checkAndClaimStreakMilestones(int currentStreak) {
+        StringBuilder claimedSummary = new StringBuilder();
+        for (int m : DailyCheckInHelper.STREAK_MILESTONES) {
+            if (currentStreak >= m && !store.isStreakMilestoneClaimed(m)) {
+                store.markStreakMilestoneClaimed(m);
+                int xp = DailyCheckInHelper.getMilestoneXpReward(m);
+                int shields = DailyCheckInHelper.getMilestoneShieldReward(m);
+                if (xp > 0) store.addExtraBonusXp(xp);
+                if (shields > 0) store.addStreakShields(shields);
+                if (claimedSummary.length() > 0) claimedSummary.append(" • ");
+                claimedSummary.append("Mốc ").append(m).append(" ngày (+").append(xp).append(" XP");
+                if (shields > 0) claimedSummary.append(" & +").append(shields).append(" Khiên");
+                claimedSummary.append(")");
+            }
+        }
+        return claimedSummary.length() > 0 ? claimedSummary.toString() : null;
     }
 
     /**
@@ -144,7 +220,12 @@ public class GamificationProgressEngine {
             store.addSpentSpinXp(spentCost);
         }
 
-        WheelReward reward = WheelRewardCatalog.pickWeightedReward(random.nextDouble());
+        WheelReward reward = WheelRewardCatalog.pickRewardWithPity(store.getWheelPityCount(), random.nextDouble());
+        if (WheelRewardCatalog.isRareReward(reward)) {
+            store.setWheelPityCount(0);
+        } else {
+            store.setWheelPityCount(store.getWheelPityCount() + 1);
+        }
         applyWheelReward(reward);
         store.recordSpinHistory(reward.getTitle(), spentCost);
 

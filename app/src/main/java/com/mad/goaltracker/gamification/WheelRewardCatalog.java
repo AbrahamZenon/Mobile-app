@@ -13,6 +13,7 @@ import java.util.List;
 public final class WheelRewardCatalog {
 
     public static final int SPIN_COST_XP = 50;
+    public static final int PITY_THRESHOLD = 5;
     public static final float POINTER_ANGLE_DEGREES = 270f;
 
     private static final List<WheelReward> REWARDS;
@@ -115,6 +116,45 @@ public final class WheelRewardCatalog {
             sum += reward.getWeight();
         }
         return sum;
+    }
+
+    /**
+     * Kiểm tra một ô phần thưởng có thuộc nhóm Quà Hiếm (để reset Thanh Bảo Hiểm May Mắn) hay không.
+     */
+    public static boolean isRareReward(WheelReward reward) {
+        if (reward == null) return false;
+        return reward.getType() == WheelReward.RewardType.DOUBLE_XP
+                || (reward.getType() == WheelReward.RewardType.STREAK_SHIELD && reward.getAmount() >= 2)
+                || (reward.getType() == WheelReward.RewardType.XP && reward.getAmount() >= 100);
+    }
+
+    /**
+     * Chọn phần thưởng có hỗ trợ Thanh Bảo Hiểm May Mắn (Pity System):
+     * Nếu đã quay liên tiếp PITY_THRESHOLD - 1 lần không trúng Quà Hiếm, lần quay này
+     * chắc chắn rơi vào 1 trong các ô Quà Hiếm (Bùa x2 XP, Khiên x2, hoặc Jackpot +150 XP).
+     */
+    public static WheelReward pickRewardWithPity(int currentPityCount, double random01) {
+        if (currentPityCount >= PITY_THRESHOLD - 1) {
+            List<WheelReward> rareList = new ArrayList<>();
+            int rareWeightSum = 0;
+            for (WheelReward r : REWARDS) {
+                if (isRareReward(r)) {
+                    rareList.add(r);
+                    rareWeightSum += r.getWeight();
+                }
+            }
+            if (!rareList.isEmpty() && rareWeightSum > 0) {
+                double clamped = Math.max(0.0, Math.min(0.9999999, random01));
+                double target = clamped * rareWeightSum;
+                double cum = 0.0;
+                for (WheelReward r : rareList) {
+                    cum += r.getWeight();
+                    if (target < cum) return r;
+                }
+                return rareList.get(0);
+            }
+        }
+        return pickWeightedReward(random01);
     }
 
     /**

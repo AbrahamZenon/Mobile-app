@@ -81,6 +81,7 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
     private TextView tvCurrentStreakNumber;
     private TextView tvLongestStreak;
     private TextView tvGamificationShieldCount;
+    private TextView tvGamificationStreakMultiplier;
     private TextView tvStreakEncouragement;
     private LinearLayout layoutStreakWeekStrip;
     private LinearLayout layoutDailyQuestsContainer;
@@ -141,6 +142,7 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
         tvCurrentStreakNumber = findViewById(R.id.tvCurrentStreakNumber);
         tvLongestStreak = findViewById(R.id.tvLongestStreak);
         tvGamificationShieldCount = findViewById(R.id.tvGamificationShieldCount);
+        tvGamificationStreakMultiplier = findViewById(R.id.tvGamificationStreakMultiplier);
         tvStreakEncouragement = findViewById(R.id.tvStreakEncouragement);
         layoutStreakWeekStrip = findViewById(R.id.layoutStreakWeekStrip);
         layoutDailyQuestsContainer = findViewById(R.id.layoutDailyQuestsContainer);
@@ -284,6 +286,15 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
 
         int currentStreak = (streak != null) ? streak.getCurrentStreak() : 0;
         int longestStreak = (streak != null) ? streak.getLongestStreak() : 0;
+
+        if (tvGamificationStreakMultiplier != null) {
+            int bonusPct = com.mad.goaltracker.gamification.DailyCheckInHelper.getStreakBonusPercent(currentStreak);
+            if (bonusPct > 0) {
+                tvGamificationStreakMultiplier.setText(String.format(Locale.US, "⚡ Hệ số Chuỗi: +%d%% XP mỗi việc!", bonusPct));
+            } else {
+                tvGamificationStreakMultiplier.setText("⚡ Đạt Streak 3 ngày để nhận +10% XP");
+            }
+        }
 
         tvCurrentStreakNumber.setText(String.format(Locale.US, "%d NGÀY", currentStreak));
         tvLongestStreak.setText(getString(R.string.streak_record_label, longestStreak));

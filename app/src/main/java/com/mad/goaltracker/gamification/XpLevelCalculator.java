@@ -78,6 +78,10 @@ public final class XpLevelCalculator {
         if (level == 3) return "Kiên Định";
         if (level == 4) return "Chiến Binh";
         if (level == 5) return "Bậc Thầy";
+        if (level == 6) return "Tinh Anh";
+        if (level == 7) return "Đại Sư";
+        if (level == 8) return "Chinh Phục";
+        if (level == 9) return "Kỳ Lân";
         return "Huyền Thoại";
     }
 

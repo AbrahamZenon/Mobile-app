@@ -271,6 +271,36 @@
                         android:text="Mỗi lượt quay tiêu tốn 50 XP khả dụng (không làm tụt Level)"
                         android:textColor="@color/text_secondary"
                         android:textSize="11.5sp" />
+
+                    <!-- Thanh Bảo Hiểm Quà Hiếm (Pity Meter) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_duo_hud_streak"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="8dp">
+
+                        <TextView
+                            android:id="@+id/tvWheelPityLabel"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="🔥 Bảo hiểm Quà Hiếm: 0 / 5 (Đủ 5 chắc chắn trúng Hiếm!)"
+                            android:textColor="@color/duo_orange_dark"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <ProgressBar
+                            android:id="@+id/pbWheelPity"
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="match_parent"
+                            android:layout_height="8dp"
+                            android:layout_marginTop="5dp"
+                            android:max="5"
+                            android:progress="0"
+                            android:progressDrawable="@drawable/progress_duo" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <!-- Hướng dẫn tác dụng vật phẩm & Lịch sử quay -->

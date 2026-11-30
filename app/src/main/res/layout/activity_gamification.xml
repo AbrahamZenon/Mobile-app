@@ -325,6 +325,19 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
+                    <TextView
+                        android:id="@+id/tvGamificationStreakMultiplier"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_duo_xp_pill"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="4dp"
+                        android:text="⚡ Streak 3+ ngày nhận +10% XP"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
                     <!-- Lời khuyến khích khi streak = 0 -->
                     <TextView
                         android:id="@+id/tvStreakEncouragement"

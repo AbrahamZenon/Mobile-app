@@ -51,6 +51,8 @@ public class LuckyWheelActivity extends AppCompatActivity {
     private TextView tvWheelResultDesc;
     private Button btnSpinWheel;
     private TextView tvWheelSpinHint;
+    private TextView tvWheelPityLabel;
+    private android.widget.ProgressBar pbWheelPity;
     private TextView tvWheelHistory;
     private ConfettiView wheelConfettiView;
 
@@ -79,6 +81,8 @@ public class LuckyWheelActivity extends AppCompatActivity {
         tvWheelResultDesc = findViewById(R.id.tvWheelResultDesc);
         btnSpinWheel = findViewById(R.id.btnSpinWheel);
         tvWheelSpinHint = findViewById(R.id.tvWheelSpinHint);
+        tvWheelPityLabel = findViewById(R.id.tvWheelPityLabel);
+        pbWheelPity = findViewById(R.id.pbWheelPity);
         tvWheelHistory = findViewById(R.id.tvWheelHistory);
         wheelConfettiView = findViewById(R.id.wheelConfettiView);
 
@@ -95,23 +99,25 @@ public class LuckyWheelActivity extends AppCompatActivity {
 
     private void refreshStateAsync() {
         executor.execute(() -> {
+            progressEngine.ensureDailyFreeSpinGranted();
             final XpLevelCalculator.LevelProgress lp = progressEngine.getCurrentLevelProgress();
             final int availableXp = progressEngine.getAvailableSpendableXp();
             DailyQuestStore store = progressEngine.getStore();
             final int shields = store.getStreakShieldCount();
             final int freeSpins = store.getFreeSpinCount();
             final int doubleXp = store.getDoubleXpCharges();
+            final int pity = store.getWheelPityCount();
             final List<String> history = store.getSpinHistory();
 
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                bindState(lp, availableXp, shields, freeSpins, doubleXp, history);
+                bindState(lp, availableXp, shields, freeSpins, doubleXp, pity, history);
             });
         });
     }
 
     private void bindState(XpLevelCalculator.LevelProgress lp, int availableXp,
-                           int shields, int freeSpins, int doubleXp, List<String> history) {
+                           int shields, int freeSpins, int doubleXp, int pity, List<String> history) {
         tvWheelXpChip.setText(String.format(Locale.US, "%d XP", availableXp));
         if (lp != null) {
             tvWheelLevelText.setText(String.format(Locale.US, "Lv.%d • %s", lp.getLevel(), lp.getRankTitle()));
@@ -119,6 +125,21 @@ public class LuckyWheelActivity extends AppCompatActivity {
         tvWheelShields.setText(String.format(Locale.US, "🛡️ %d", shields));
         tvWheelFreeSpins.setText(String.format(Locale.US, "🎟️ %d", freeSpins));
         tvWheelDoubleXp.setText(String.format(Locale.US, "⚡ %d", doubleXp));
+        if (pbWheelPity != null) {
+            pbWheelPity.setMax(WheelRewardCatalog.PITY_THRESHOLD);
+            pbWheelPity.setProgress(Math.min(WheelRewardCatalog.PITY_THRESHOLD, pity));
+        }
+        if (tvWheelPityLabel != null) {
+            if (pity >= WheelRewardCatalog.PITY_THRESHOLD - 1) {
+                tvWheelPityLabel.setText("🔥 ĐÃ ĐẦY! Lượt quay này CHẮC CHẮN trúng Quà Hiếm!");
+                tvWheelPityLabel.setTextColor(Color.parseColor("#FF4B4B"));
+            } else {
+                tvWheelPityLabel.setText(String.format(Locale.US,
+                        "🔥 Bảo hiểm Quà Hiếm: %d / %d (Còn %d lượt chắc chắn trúng Hiếm!)",
+                        pity, WheelRewardCatalog.PITY_THRESHOLD, WheelRewardCatalog.PITY_THRESHOLD - pity));
+                tvWheelPityLabel.setTextColor(Color.parseColor("#E07E00"));
+            }
+        }
 
         if (!luckyWheelView.isSpinning()) {
             if (freeSpins > 0) {
@@ -207,6 +228,7 @@ public class LuckyWheelActivity extends AppCompatActivity {
             final int shields = store.getStreakShieldCount();
             final int freeSpins = store.getFreeSpinCount();
             final int doubleXp = store.getDoubleXpCharges();
+            final int pity = store.getWheelPityCount();
             final List<String> history = store.getSpinHistory();
 
             runOnUiThread(() -> {
@@ -223,7 +245,7 @@ public class LuckyWheelActivity extends AppCompatActivity {
                     }
                 }
 
-                bindState(lp, availableXp, shields, freeSpins, doubleXp, history);
+                bindState(lp, availableXp, shields, freeSpins, doubleXp, pity, history);
 
                 if (newLevelUp > 0 && !getSupportFragmentManager().isStateSaved()
                         && getSupportFragmentManager().findFragmentByTag(AchievementDialogFragment.TAG) == null) {
