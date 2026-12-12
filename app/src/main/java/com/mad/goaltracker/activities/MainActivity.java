@@ -9,6 +9,7 @@ import android.view.animation.OvershootInterpolator;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -64,7 +65,10 @@ public class MainActivity extends AppCompatActivity {
     private View btnNotificationSettings;
     private View btnDashboardWheel;
     private LinearLayout layoutTopHud;
-    private TextView tvDashboardLevelPill;
+    private TextView tvDashboardLevel;
+    private TextView tvDashboardDailyXp;
+    private TextView tvDashboardXpText;
+    private ProgressBar pbDashboardXp;
     private TextView tvDashboardWheelLabel;
     private TextView tvDashboardGamificationLabel;
 
@@ -123,7 +127,10 @@ public class MainActivity extends AppCompatActivity {
         btnNotificationSettings = findViewById(R.id.btnNotificationSettings);
         btnDashboardWheel = findViewById(R.id.btnDashboardWheel);
         layoutTopHud = findViewById(R.id.layoutTopHud);
-        tvDashboardLevelPill = findViewById(R.id.tvDashboardLevelPill);
+        tvDashboardLevel = findViewById(R.id.tvDashboardLevel);
+        tvDashboardDailyXp = findViewById(R.id.tvDashboardDailyXp);
+        tvDashboardXpText = findViewById(R.id.tvDashboardXpText);
+        pbDashboardXp = findViewById(R.id.pbDashboardXp);
         tvDashboardWheelLabel = findViewById(R.id.tvDashboardWheelLabel);
         tvDashboardGamificationLabel = findViewById(R.id.tvDashboardGamificationLabel);
 
@@ -230,10 +237,22 @@ public class MainActivity extends AppCompatActivity {
                     rvGoals.setVisibility(View.VISIBLE);
                 }
 
-                if (tvDashboardLevelPill != null && lp != null) {
-                    String xpTick = todayXp >= dailyXpTarget ? " ✓" : "";
-                    tvDashboardLevelPill.setText(String.format(Locale.US, "Lv.%d • %d/%d XP%s",
-                            lp.getLevel(), todayXp, dailyXpTarget, xpTick));
+                if (lp != null) {
+                    if (tvDashboardLevel != null) {
+                        tvDashboardLevel.setText(String.format(Locale.US, "Level %d • %s", lp.getLevel(), lp.getRankTitle()));
+                    }
+                    if (pbDashboardXp != null) {
+                        pbDashboardXp.setProgress(lp.getProgressPercent());
+                    }
+                    if (tvDashboardXpText != null) {
+                        tvDashboardXpText.setText(String.format(Locale.US, "%d/%d XP",
+                                lp.getCurrentLevelXp(), lp.getXpForNextLevel()));
+                    }
+                }
+                if (tvDashboardDailyXp != null) {
+                    tvDashboardDailyXp.setText(todayXp >= dailyXpTarget
+                            ? String.format(Locale.US, "Hôm nay: %d/%d XP ✓", todayXp, dailyXpTarget)
+                            : String.format(Locale.US, "Hôm nay: %d/%d XP", todayXp, dailyXpTarget));
                 }
 
                 int currentStreak = combinedStreak != null ? combinedStreak.getCurrentStreak() : 0;
