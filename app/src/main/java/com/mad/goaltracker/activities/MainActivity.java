@@ -44,10 +44,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Màn hình Trang Chủ tối giản của GoalTracker với 2 trụ cột nổi bật:
- * 1. Hero Streak Card (Chuỗi hoạt động 7 ngày, Kỷ lục, Khiên bảo vệ, Hệ số thưởng XP).
- * 2. Danh sách Mục tiêu cá nhân + thanh 4 nút chuyển sang các tính năng phụ
- *    (Thành tích & Nhiệm vụ, Vòng quay, Thống kê, Nhắc nhở).
+ * Màn hình Trang Chủ tối giản và hiện đại của GoalTracker:
+ * - Header xanh liền mạch: Level badge, Danh hiệu, tiến độ XP & mục tiêu XP hôm nay.
+ * - Thẻ Chuỗi hoạt động nổi (Hero Streak Card + dải lịch 7 ngày CN - T7).
+ * - Thanh 4 nút chuyển tính năng đồng bộ (Thành tích, Vòng quay, Thống kê, Nhắc nhở).
+ * - Danh sách Mục tiêu cá nhân + bộ lọc danh mục.
  */
 public class MainActivity extends AppCompatActivity {
 
@@ -59,21 +60,25 @@ public class MainActivity extends AppCompatActivity {
     private FloatingActionButton fabAddGoal;
     private ImageButton btnSecuritySettings;
 
-    // Navigation & Signature Streak Views
+    // Header Level & XP Views
+    private LinearLayout layoutTopHud;
+    private TextView tvDashboardLevelBadge;
+    private TextView tvDashboardRank;
+    private TextView tvDashboardXpSub;
+    private ProgressBar pbDashboardXp;
+
+    // Dock Navigation Views
     private View btnStatistics;
     private View btnGamification;
     private View btnNotificationSettings;
     private View btnDashboardWheel;
-    private LinearLayout layoutTopHud;
-    private TextView tvDashboardLevel;
-    private TextView tvDashboardDailyXp;
-    private TextView tvDashboardXpText;
-    private ProgressBar pbDashboardXp;
     private TextView tvDashboardWheelLabel;
     private TextView tvDashboardGamificationLabel;
 
+    // Streak Card Views
     private ImageView ivDashboardStreakFlame;
     private TextView tvDashboardStreakNumber;
+    private TextView tvDashboardStreakStatus;
     private LinearLayout layoutDashboardStreakWeekStrip;
 
     private final ExecutorService xpExecutor = Executors.newSingleThreadExecutor();
@@ -122,20 +127,22 @@ public class MainActivity extends AppCompatActivity {
         fabAddGoal = findViewById(R.id.fabAddGoal);
         btnSecuritySettings = findViewById(R.id.btnSecuritySettings);
 
+        layoutTopHud = findViewById(R.id.layoutTopHud);
+        tvDashboardLevelBadge = findViewById(R.id.tvDashboardLevelBadge);
+        tvDashboardRank = findViewById(R.id.tvDashboardRank);
+        tvDashboardXpSub = findViewById(R.id.tvDashboardXpSub);
+        pbDashboardXp = findViewById(R.id.pbDashboardXp);
+
         btnStatistics = findViewById(R.id.btnStatistics);
         btnGamification = findViewById(R.id.btnGamification);
         btnNotificationSettings = findViewById(R.id.btnNotificationSettings);
         btnDashboardWheel = findViewById(R.id.btnDashboardWheel);
-        layoutTopHud = findViewById(R.id.layoutTopHud);
-        tvDashboardLevel = findViewById(R.id.tvDashboardLevel);
-        tvDashboardDailyXp = findViewById(R.id.tvDashboardDailyXp);
-        tvDashboardXpText = findViewById(R.id.tvDashboardXpText);
-        pbDashboardXp = findViewById(R.id.pbDashboardXp);
         tvDashboardWheelLabel = findViewById(R.id.tvDashboardWheelLabel);
         tvDashboardGamificationLabel = findViewById(R.id.tvDashboardGamificationLabel);
 
         ivDashboardStreakFlame = findViewById(R.id.ivDashboardStreakFlame);
         tvDashboardStreakNumber = findViewById(R.id.tvDashboardStreakNumber);
+        tvDashboardStreakStatus = findViewById(R.id.tvDashboardStreakStatus);
         layoutDashboardStreakWeekStrip = findViewById(R.id.layoutDashboardStreakWeekStrip);
     }
 
@@ -196,6 +203,7 @@ public class MainActivity extends AppCompatActivity {
             final StreakShieldHelper.ShieldProtectionResult shieldResult = engine.applyStreakShieldsIfNeeded();
             final List<String> activityDates = dbHelper.getAllActivityDates();
             final Set<String> shieldedDates = engine.getStore().getShieldedDates();
+            final boolean activeToday = engine.hasActivityToday();
             final StreakSummary combinedStreak = new StreakCalculator().calculate(
                     shieldResult.getCombinedActiveDates(), StatisticsDateUtils.getTodayDateString()
             );
@@ -238,27 +246,33 @@ public class MainActivity extends AppCompatActivity {
                 }
 
                 if (lp != null) {
-                    if (tvDashboardLevel != null) {
-                        tvDashboardLevel.setText(String.format(Locale.US, "Level %d • %s", lp.getLevel(), lp.getRankTitle()));
+                    if (tvDashboardLevelBadge != null) {
+                        tvDashboardLevelBadge.setText(String.format(Locale.US, "LV.%d", lp.getLevel()));
+                    }
+                    if (tvDashboardRank != null) {
+                        tvDashboardRank.setText(lp.getRankTitle());
                     }
                     if (pbDashboardXp != null) {
                         pbDashboardXp.setProgress(lp.getProgressPercent());
                     }
-                    if (tvDashboardXpText != null) {
-                        tvDashboardXpText.setText(String.format(Locale.US, "%d/%d XP",
-                                lp.getCurrentLevelXp(), lp.getXpForNextLevel()));
+                    if (tvDashboardXpSub != null) {
+                        String dailyTick = todayXp >= dailyXpTarget ? " ✓" : "";
+                        tvDashboardXpSub.setText(String.format(Locale.US, "%d/%d XP • Hôm nay %d/%d%s",
+                                lp.getCurrentLevelXp(), lp.getXpForNextLevel(), todayXp, dailyXpTarget, dailyTick));
                     }
-                }
-                if (tvDashboardDailyXp != null) {
-                    tvDashboardDailyXp.setText(todayXp >= dailyXpTarget
-                            ? String.format(Locale.US, "Hôm nay: %d/%d XP ✓", todayXp, dailyXpTarget)
-                            : String.format(Locale.US, "Hôm nay: %d/%d XP", todayXp, dailyXpTarget));
                 }
 
                 int currentStreak = combinedStreak != null ? combinedStreak.getCurrentStreak() : 0;
 
                 if (tvDashboardStreakNumber != null) {
-                    tvDashboardStreakNumber.setText(String.format(Locale.US, "%d NGÀY", currentStreak));
+                    tvDashboardStreakNumber.setText(String.format(Locale.US, "%d ngày", currentStreak));
+                }
+                if (tvDashboardStreakStatus != null) {
+                    if (currentStreak > 0) {
+                        tvDashboardStreakStatus.setText(activeToday ? "✓ Đã giữ hôm nay" : "⏳ Chưa giữ hôm nay");
+                    } else {
+                        tvDashboardStreakStatus.setText("Bắt đầu hôm nay");
+                    }
                 }
                 if (currentStreak > 0 && ivDashboardStreakFlame != null) {
                     ivDashboardStreakFlame.setScaleX(0.75f);

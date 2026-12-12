@@ -5,224 +5,226 @@
     android:layout_height="match_parent"
     android:background="@color/background">
 
-    <LinearLayout
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:fillViewport="true">
 
-        <!-- Minimal Top Bar: Brand + Compact Level/Daily-XP Pill + Security PIN -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/surface"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="10dp">
+            android:orientation="vertical"
+            android:paddingBottom="88dp">
 
-            <LinearLayout
-                android:id="@+id/layoutTopHud"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:orientation="vertical"
-                android:paddingEnd="10dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/tvDashboardLevel"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Level 1 • Người Mới"
-                        android:textColor="@color/duo_green_dark"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvDashboardDailyXp"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_duo_xp_pill"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="2dp"
-                        android:text="Hôm nay: 0/100 XP"
-                        android:textColor="@color/text_primary"
-                        android:textSize="10.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ProgressBar
-                        android:id="@+id/pbDashboardXp"
-                        style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="0dp"
-                        android:layout_height="9dp"
-                        android:layout_weight="1"
-                        android:max="100"
-                        android:progress="0"
-                        android:progressDrawable="@drawable/progress_duo" />
-
-                    <TextView
-                        android:id="@+id/tvDashboardXpText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:maxLines="1"
-                        android:text="0/100 XP"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <ImageButton
-                android:id="@+id/btnSecuritySettings"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Cài đặt mã PIN"
-                android:padding="6dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_lock"
-                app:tint="@color/text_secondary" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="2dp"
-            android:background="@color/duo_border" />
-
-        <!-- Unified Scrollable Home Body -->
-        <androidx.core.widget.NestedScrollView
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:fillViewport="true">
-
+            <!-- Seamless Branded Green Header -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@drawable/bg_home_header"
                 android:orientation="vertical"
-                android:paddingBottom="88dp">
+                android:paddingHorizontal="16dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="30dp">
 
-                <!-- PILLAR 1: Signature Hero Streak Card -->
-                <androidx.cardview.widget.CardView
-                    android:id="@+id/cardDashboardStreak"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/layoutTopHud"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingEnd="8dp">
+
+                        <TextView
+                            android:id="@+id/tvDashboardLevelBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_rounded_chip"
+                            android:backgroundTint="@android:color/white"
+                            android:paddingHorizontal="11dp"
+                            android:paddingVertical="5dp"
+                            android:text="LV.1"
+                            android:textColor="@color/duo_green_dark"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvDashboardRank"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="Người Mới"
+                                android:textColor="@android:color/white"
+                                android:textSize="17sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvDashboardXpSub"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="0/100 XP • Hôm nay 0/100"
+                                android:textColor="#EBFFFFFF"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <ImageButton
+                        android:id="@+id/btnSecuritySettings"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:background="@drawable/bg_circle_soft"
+                        android:backgroundTint="#28FFFFFF"
+                        android:contentDescription="Cài đặt mã PIN"
+                        android:padding="8dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_lock"
+                        app:tint="@android:color/white" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/pbDashboardXp"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="8dp"
                     android:layout_marginTop="12dp"
-                    app:cardBackgroundColor="@android:color/transparent"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp">
+                    android:max="100"
+                    android:progress="0"
+                    android:progressDrawable="@drawable/progress_duo_on_green" />
+            </LinearLayout>
+
+            <!-- PILLAR 1: Sleek Floating Streak Card -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/cardDashboardStreak"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="14dp"
+                android:layout_marginTop="-16dp"
+                app:cardBackgroundColor="@color/surface"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="3dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="15dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_duo_card_streak"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical"
-                        android:padding="14dp">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <ImageView
-                                android:id="@+id/ivDashboardStreakFlame"
-                                android:layout_width="28dp"
-                                android:layout_height="28dp"
-                                android:contentDescription="@string/section_streak"
-                                android:src="@drawable/ic_streak_fire" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:letterSpacing="0.06"
-                                android:text="@string/section_streak"
-                                android:textColor="@color/duo_orange_dark"
-                                android:textSize="12.5sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
+                        <ImageView
+                            android:id="@+id/ivDashboardStreakFlame"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:contentDescription="@string/section_streak"
+                            android:src="@drawable/ic_streak_fire" />
 
                         <TextView
                             android:id="@+id/tvDashboardStreakNumber"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="0 NGÀY"
+                            android:layout_marginStart="8dp"
+                            android:text="0 ngày"
                             android:textColor="@color/duo_orange_dark"
-                            android:textSize="34sp"
+                            android:textSize="22sp"
                             android:textStyle="bold" />
 
                         <TextView
-                            android:layout_width="wrap_content"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:text="@string/streak_current_label"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Chuỗi hiện tại"
                             android:textColor="@color/text_secondary"
-                            android:textSize="12.5sp"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
 
-                        <!-- 7-Day Streak Calendar Strip (CN - T7) -->
-                        <LinearLayout
-                            android:id="@+id/layoutDashboardStreakWeekStrip"
-                            android:layout_width="match_parent"
+                        <TextView
+                            android:id="@+id/tvDashboardStreakStatus"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:background="@drawable/bg_duo_card"
-                            android:gravity="center"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="8dp"
-                            android:paddingVertical="8dp" />
+                            android:background="@drawable/bg_duo_hud_streak"
+                            android:paddingHorizontal="9dp"
+                            android:paddingVertical="4dp"
+                            android:text="Bắt đầu hôm nay"
+                            android:textColor="@color/duo_orange_dark"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
-                </androidx.cardview.widget.CardView>
 
-                <!-- Clean 4-Button Feature Dock -->
+                    <!-- 7-Day Streak Calendar Strip (CN - T7) -->
+                    <LinearLayout
+                        android:id="@+id/layoutDashboardStreakWeekStrip"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center"
+                        android:orientation="horizontal" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <!-- Unified 4-Button Feature Dock -->
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="14dp"
+                android:layout_marginTop="10dp"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp">
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="14dp"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
+                    android:background="@drawable/bg_duo_card"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="10dp">
 
                     <LinearLayout
                         android:id="@+id/btnGamification"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="5dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_duo_card"
+                        android:background="?attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:orientation="vertical"
-                        android:paddingVertical="9dp">
+                        android:paddingVertical="2dp">
 
                         <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            android:background="@drawable/bg_circle_soft"
+                            android:backgroundTint="@color/duo_gold_light"
                             android:contentDescription="@string/nav_gamification"
+                            android:padding="9dp"
                             android:src="@drawable/ic_celebration"
                             app:tint="@color/duo_gold_dark" />
 
@@ -230,11 +232,11 @@
                             android:id="@+id/tvDashboardGamificationLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
+                            android:layout_marginTop="5dp"
                             android:maxLines="1"
                             android:text="@string/nav_gamification"
                             android:textColor="@color/text_primary"
-                            android:textSize="11sp"
+                            android:textSize="11.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -242,32 +244,34 @@
                         android:id="@+id/btnDashboardWheel"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="3dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_duo_card"
+                        android:background="?attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:orientation="vertical"
-                        android:paddingVertical="9dp">
+                        android:paddingVertical="2dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="20dp"
-                            android:gravity="center"
-                            android:text="🎡"
-                            android:textSize="16sp" />
+                        <ImageView
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            android:background="@drawable/bg_circle_soft"
+                            android:backgroundTint="@color/duo_purple_light"
+                            android:contentDescription="Vòng quay"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_lucky_wheel"
+                            app:tint="@color/duo_purple_dark" />
 
                         <TextView
                             android:id="@+id/tvDashboardWheelLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
+                            android:layout_marginTop="5dp"
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:text="Vòng quay"
                             android:textColor="@color/text_primary"
-                            android:textSize="11sp"
+                            android:textSize="11.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -275,30 +279,32 @@
                         android:id="@+id/btnStatistics"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="3dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_duo_card"
+                        android:background="?attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:orientation="vertical"
-                        android:paddingVertical="9dp">
+                        android:paddingVertical="2dp">
 
                         <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            android:background="@drawable/bg_circle_soft"
+                            android:backgroundTint="@color/duo_blue_light"
                             android:contentDescription="@string/nav_statistics"
+                            android:padding="9dp"
                             android:src="@drawable/ic_bar_chart"
-                            app:tint="@color/duo_blue" />
+                            app:tint="@color/duo_blue_dark" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
+                            android:layout_marginTop="5dp"
                             android:maxLines="1"
                             android:text="@string/nav_statistics"
                             android:textColor="@color/text_primary"
-                            android:textSize="11sp"
+                            android:textSize="11.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -306,178 +312,179 @@
                         android:id="@+id/btnNotificationSettings"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="5dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_duo_card"
+                        android:background="?attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:orientation="vertical"
-                        android:paddingVertical="9dp">
+                        android:paddingVertical="2dp">
 
                         <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            android:background="@drawable/bg_circle_soft"
+                            android:backgroundTint="@color/duo_orange_light"
                             android:contentDescription="@string/nav_notification_settings"
+                            android:padding="9dp"
                             android:src="@drawable/ic_notification"
-                            app:tint="@color/duo_orange" />
+                            app:tint="@color/duo_orange_dark" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
+                            android:layout_marginTop="5dp"
                             android:maxLines="1"
                             android:text="@string/nav_notification_settings"
                             android:textColor="@color/text_primary"
-                            android:textSize="11sp"
+                            android:textSize="11.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
+            </androidx.cardview.widget.CardView>
 
-                <!-- PILLAR 2: Goals Section Header -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="16dp"
-                    android:paddingTop="14dp">
+            <!-- PILLAR 2: Goals Section Header -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingTop="16dp">
 
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:letterSpacing="0.05"
-                        android:text="MỤC TIÊU CỦA BẠN"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvGoalCount"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0 mục tiêu"
-                        android:textColor="@color/duo_green_dark"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <!-- Category Horizontal Filter Tabs -->
-                <HorizontalScrollView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="2dp"
-                    android:scrollbars="none">
-
-                    <com.google.android.material.chip.ChipGroup
-                        android:id="@+id/chipGroupCategory"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        app:singleSelection="true">
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipAll"
-                            style="@style/Widget.MaterialComponents.Chip.Choice"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="Tất cả"
-                            android:textStyle="bold"
-                            app:chipBackgroundColor="@color/surface"
-                            app:chipMinHeight="34dp"
-                            app:chipStrokeColor="@color/duo_border"
-                            app:chipStrokeWidth="1.5dp" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipHealth"
-                            style="@style/Widget.MaterialComponents.Chip.Choice"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Sức khỏe"
-                            android:textStyle="bold"
-                            app:chipBackgroundColor="@color/surface"
-                            app:chipMinHeight="34dp"
-                            app:chipStrokeColor="@color/duo_border"
-                            app:chipStrokeWidth="1.5dp" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipWork"
-                            style="@style/Widget.MaterialComponents.Chip.Choice"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Công việc"
-                            android:textStyle="bold"
-                            app:chipBackgroundColor="@color/surface"
-                            app:chipMinHeight="34dp"
-                            app:chipStrokeColor="@color/duo_border"
-                            app:chipStrokeWidth="1.5dp" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipStudy"
-                            style="@style/Widget.MaterialComponents.Chip.Choice"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Học tập"
-                            android:textStyle="bold"
-                            app:chipBackgroundColor="@color/surface"
-                            app:chipMinHeight="34dp"
-                            app:chipStrokeColor="@color/duo_border"
-                            app:chipStrokeWidth="1.5dp" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipFinance"
-                            style="@style/Widget.MaterialComponents.Chip.Choice"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Tài chính"
-                            android:textStyle="bold"
-                            app:chipBackgroundColor="@color/surface"
-                            app:chipMinHeight="34dp"
-                            app:chipStrokeColor="@color/duo_border"
-                            app:chipStrokeWidth="1.5dp" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipHobby"
-                            style="@style/Widget.MaterialComponents.Chip.Choice"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Sở thích"
-                            android:textStyle="bold"
-                            app:chipBackgroundColor="@color/surface"
-                            app:chipMinHeight="34dp"
-                            app:chipStrokeColor="@color/duo_border"
-                            app:chipStrokeWidth="1.5dp" />
-                    </com.google.android.material.chip.ChipGroup>
-                </HorizontalScrollView>
-
-                <!-- Empty State -->
                 <TextView
-                    android:id="@+id/tvEmptyGoals"
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:lineSpacingExtra="4dp"
-                    android:paddingHorizontal="24dp"
-                    android:paddingVertical="48dp"
-                    android:text="Chưa có mục tiêu nào trong danh mục này.\nBấm dấu (+) để bắt đầu hành trình mới!"
+                    android:layout_weight="1"
+                    android:letterSpacing="0.05"
+                    android:text="MỤC TIÊU CỦA BẠN"
                     android:textColor="@color/text_secondary"
-                    android:textSize="15sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
-                <!-- Goals RecyclerView -->
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvGoals"
-                    android:layout_width="match_parent"
+                <TextView
+                    android:id="@+id/tvGoalCount"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:nestedScrollingEnabled="false" />
-
+                    android:text="0 mục tiêu"
+                    android:textColor="@color/duo_green_dark"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
             </LinearLayout>
-        </androidx.core.widget.NestedScrollView>
 
-    </LinearLayout>
+            <!-- Category Horizontal Filter Tabs -->
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="2dp"
+                android:scrollbars="none">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupCategory"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipAll"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Tất cả"
+                        android:textStyle="bold"
+                        app:chipBackgroundColor="@color/surface"
+                        app:chipMinHeight="34dp"
+                        app:chipStrokeColor="@color/duo_border"
+                        app:chipStrokeWidth="1.5dp" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipHealth"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Sức khỏe"
+                        android:textStyle="bold"
+                        app:chipBackgroundColor="@color/surface"
+                        app:chipMinHeight="34dp"
+                        app:chipStrokeColor="@color/duo_border"
+                        app:chipStrokeWidth="1.5dp" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipWork"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Công việc"
+                        android:textStyle="bold"
+                        app:chipBackgroundColor="@color/surface"
+                        app:chipMinHeight="34dp"
+                        app:chipStrokeColor="@color/duo_border"
+                        app:chipStrokeWidth="1.5dp" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipStudy"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Học tập"
+                        android:textStyle="bold"
+                        app:chipBackgroundColor="@color/surface"
+                        app:chipMinHeight="34dp"
+                        app:chipStrokeColor="@color/duo_border"
+                        app:chipStrokeWidth="1.5dp" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipFinance"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Tài chính"
+                        android:textStyle="bold"
+                        app:chipBackgroundColor="@color/surface"
+                        app:chipMinHeight="34dp"
+                        app:chipStrokeColor="@color/duo_border"
+                        app:chipStrokeWidth="1.5dp" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipHobby"
+                        style="@style/Widget.MaterialComponents.Chip.Choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Sở thích"
+                        android:textStyle="bold"
+                        app:chipBackgroundColor="@color/surface"
+                        app:chipMinHeight="34dp"
+                        app:chipStrokeColor="@color/duo_border"
+                        app:chipStrokeWidth="1.5dp" />
+                </com.google.android.material.chip.ChipGroup>
+            </HorizontalScrollView>
+
+            <!-- Empty State -->
+            <TextView
+                android:id="@+id/tvEmptyGoals"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:lineSpacingExtra="4dp"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="48dp"
+                android:text="Chưa có mục tiêu nào trong danh mục này.\nBấm dấu (+) để bắt đầu hành trình mới!"
+                android:textColor="@color/text_secondary"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <!-- Goals RecyclerView -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvGoals"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false" />
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <!-- Duolingo Green FAB -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
