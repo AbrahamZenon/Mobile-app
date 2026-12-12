@@ -307,15 +307,18 @@
 
                 <Spinner
                     android:id="@+id/spPlanType"
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
+                    android:layout_marginStart="2dp" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
                     android:layout_weight="1" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
                     android:text="Ưu tiên:"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp"
@@ -325,7 +328,7 @@
                     android:id="@+id/spTaskPriority"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp" />
+                    android:layout_marginStart="2dp" />
             </LinearLayout>
         </LinearLayout>
 
