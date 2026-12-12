@@ -57,11 +57,26 @@ public class AiTaskSuggestionService {
         public final List<SuggestedTask> tasks;
         public final boolean fromAi;
         public final String statusMessage;
+        public final String fallbackReason;
 
         public SuggestionResult(List<SuggestedTask> tasks, boolean fromAi, String statusMessage) {
+            this(tasks, fromAi, statusMessage, "");
+        }
+
+        public SuggestionResult(List<SuggestedTask> tasks, boolean fromAi, String statusMessage, String fallbackReason) {
             this.tasks = tasks;
             this.fromAi = fromAi;
             this.statusMessage = statusMessage;
+            this.fallbackReason = fallbackReason == null ? "" : fallbackReason;
+        }
+    }
+
+    private static class ApiHttpException extends Exception {
+        final int statusCode;
+
+        ApiHttpException(int statusCode) {
+            super("Gemini HTTP " + statusCode);
+            this.statusCode = statusCode;
         }
     }
 
@@ -69,13 +84,24 @@ public class AiTaskSuggestionService {
      * Gợi ý danh sách task cho một mục tiêu. Chạy trên background thread.
      */
     public static SuggestionResult suggestTasks(Goal goal, List<String> existingTitles, String apiKey) {
+        return suggestTasks(goal, existingTitles, apiKey, null);
+    }
+
+    public static SuggestionResult suggestTasks(
+            Goal goal,
+            List<String> existingTitles,
+            String apiKey,
+            String extraHint) {
         if (goal == null) {
-            return new SuggestionResult(new ArrayList<>(), false, "Không có thông tin mục tiêu.");
+            return new SuggestionResult(new ArrayList<>(), false, "Không có thông tin mục tiêu.", "");
         }
 
-        if (apiKey != null && !apiKey.trim().isEmpty()) {
+        String fallbackReason;
+        if (apiKey == null || apiKey.trim().isEmpty()) {
+            fallbackReason = "Chưa nhập Gemini API Key (đang dùng gợi ý ngoại tuyến).";
+        } else {
             try {
-                String rawResponse = callGeminiApi(goal, existingTitles, apiKey.trim());
+                String rawResponse = callGeminiApi(goal, existingTitles, apiKey.trim(), extraHint);
                 String modelText = extractCandidateText(rawResponse);
                 List<SuggestedTask> parsed = parseSuggestedTasksJson(
                         modelText, goal.getDeadline(), existingTitles);
@@ -83,10 +109,20 @@ public class AiTaskSuggestionService {
                     return new SuggestionResult(
                             parsed,
                             true,
-                            "✨ Gợi ý thông minh từ Gemini AI (" + parsed.size() + " bước)");
+                            "✨ Gợi ý thông minh từ Gemini AI (" + parsed.size() + " bước)",
+                            "");
                 }
-            } catch (Exception ignored) {
-                // Tự động fallback xuống Smart Offline Engine bên dưới
+                fallbackReason = "Phản hồi AI chưa đúng định dạng JSON, đã chuyển sang gợi ý ngoại tuyến.";
+            } catch (ApiHttpException e) {
+                if (e.statusCode == 400 || e.statusCode == 401 || e.statusCode == 403) {
+                    fallbackReason = "API Key chưa hợp lệ hoặc chưa bật quyền Gemini (HTTP " + e.statusCode + ").";
+                } else if (e.statusCode == 429) {
+                    fallbackReason = "API Key đã chạm giới hạn lượt gọi (HTTP 429).";
+                } else {
+                    fallbackReason = "Lỗi máy chủ Gemini (HTTP " + e.statusCode + ").";
+                }
+            } catch (Exception e) {
+                fallbackReason = "Không có kết nối mạng hoặc hết thời gian chờ.";
             }
         }
 
@@ -94,10 +130,11 @@ public class AiTaskSuggestionService {
         return new SuggestionResult(
                 offlineTasks,
                 false,
-                "⚡ Gợi ý thông minh ngoại tuyến (" + offlineTasks.size() + " bước)");
+                "⚡ Gợi ý thông minh ngoại tuyến (" + offlineTasks.size() + " bước)",
+                fallbackReason);
     }
 
-    private static String callGeminiApi(Goal goal, List<String> existingTitles, String apiKey)
+    private static String callGeminiApi(Goal goal, List<String> existingTitles, String apiKey, String extraHint)
             throws Exception {
         String urlStr = GEMINI_ENDPOINT;
         if (apiKey.startsWith("AIza")) {
@@ -113,7 +150,7 @@ public class AiTaskSuggestionService {
         conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
         conn.setRequestProperty("x-goog-api-key", apiKey);
 
-        String prompt = buildPrompt(goal, existingTitles);
+        String prompt = buildPrompt(goal, existingTitles, extraHint);
         String body = "{\"contents\":[{\"parts\":[{\"text\":\""
                 + escapeJson(prompt)
                 + "\"}]}],\"generationConfig\":{\"temperature\":0.5,\"responseMimeType\":\"application/json\"}}";
@@ -128,12 +165,16 @@ public class AiTaskSuggestionService {
         conn.disconnect();
 
         if (code < 200 || code >= 300) {
-            throw new IllegalStateException("Gemini HTTP " + code);
+            throw new ApiHttpException(code);
         }
         return response;
     }
 
     static String buildPrompt(Goal goal, List<String> existingTitles) {
+        return buildPrompt(goal, existingTitles, null);
+    }
+
+    static String buildPrompt(Goal goal, List<String> existingTitles, String extraHint) {
         StringBuilder sb = new StringBuilder();
         sb.append("Bạn là chuyên gia lập kế hoạch và xây dựng thói quen cá nhân. ")
                 .append("Hãy chia nhỏ mục tiêu sau thành 7 đến 8 hành động (tasks) thật cụ thể, thực tế và theo trình tự hợp lý bằng tiếng Việt.\n");

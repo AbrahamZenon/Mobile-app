@@ -17,9 +17,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.mad.goaltracker.BuildConfig;
 import com.mad.goaltracker.R;
 import com.mad.goaltracker.adapters.TaskAdapter;
+import com.mad.goaltracker.ai.AiKeyStore;
 import com.mad.goaltracker.ai.AiTaskSuggestionService;
 import com.mad.goaltracker.database.DatabaseHelper;
 import com.mad.goaltracker.models.Goal;
@@ -37,7 +37,7 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
 
     private TextView tvDetailTitle, tvDetailDesc, tvDetailCategory, tvDetailDifficulty, tvDetailDeadline, tvDetailProgressText, tvEmptyTasks;
     private ProgressBar progressBarDetail;
-    private Button btnOpenJournal, btnAddTask, btnAiSuggestTasks;
+    private Button btnOpenJournal, btnAddTask, btnAiSuggestTasks, btnAiSettings;
     private ImageButton btnDeleteGoal;
     private final ExecutorService aiExecutor = Executors.newSingleThreadExecutor();
     private EditText etTaskTitle;
@@ -84,6 +84,7 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
         etTaskTitle = findViewById(R.id.etTaskTitle);
         btnAddTask = findViewById(R.id.btnAddTask);
         btnAiSuggestTasks = findViewById(R.id.btnAiSuggestTasks);
+        btnAiSettings = findViewById(R.id.btnAiSettings);
         spPlanType = findViewById(R.id.spPlanType);
         spTaskPriority = findViewById(R.id.spTaskPriority);
         rvTasks = findViewById(R.id.rvTasks);
@@ -139,6 +140,9 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
         });
 
         btnAiSuggestTasks.setOnClickListener(v -> requestAiSuggestions());
+        if (btnAiSettings != null) {
+            btnAiSettings.setOnClickListener(v -> showAiKeySettingsDialog());
+        }
 
         btnOpenJournal.setOnClickListener(v -> {
             Intent intent = new Intent(GoalDetailActivity.this, JournalActivity.class);
@@ -225,9 +229,11 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
             }
         }
 
+        final String effectiveKey = AiKeyStore.getEffectiveApiKey(this);
+
         aiExecutor.execute(() -> {
             AiTaskSuggestionService.SuggestionResult result =
-                    AiTaskSuggestionService.suggestTasks(goal, existingTitles, BuildConfig.GEMINI_API_KEY);
+                    AiTaskSuggestionService.suggestTasks(goal, existingTitles, effectiveKey);
 
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
@@ -256,8 +262,28 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
             checked[i] = true;
         }
 
-        new AlertDialog.Builder(this)
-                .setTitle(result.statusMessage)
+        android.widget.LinearLayout headerLayout = new android.widget.LinearLayout(this);
+        headerLayout.setOrientation(android.widget.LinearLayout.VERTICAL);
+        headerLayout.setPadding(56, 36, 56, 12);
+
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(result.statusMessage);
+        tvTitle.setTextSize(17);
+        tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        tvTitle.setTextColor(getResources().getColor(R.color.text_primary));
+        headerLayout.addView(tvTitle);
+
+        if (!result.fromAi && !result.fallbackReason.isEmpty()) {
+            TextView tvReason = new TextView(this);
+            tvReason.setText("Lý do: " + result.fallbackReason);
+            tvReason.setTextSize(12);
+            tvReason.setPadding(0, 6, 0, 0);
+            tvReason.setTextColor(getResources().getColor(R.color.duo_orange_dark));
+            headerLayout.addView(tvReason);
+        }
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setCustomTitle(headerLayout)
                 .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
                 .setPositiveButton("Thêm các mục đã chọn", (dialog, which) -> {
                     int addedCount = 0;
@@ -276,6 +302,56 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
                     } else {
                         Toast.makeText(this, "Chưa có mục nào được chọn.", Toast.LENGTH_SHORT).show();
                     }
+                })
+                .setNegativeButton("Đóng", null);
+
+        if (!result.fromAi) {
+            builder.setNeutralButton("⚙️ Nhập API Key", (dialog, which) -> showAiKeySettingsDialog());
+        }
+        builder.show();
+    }
+
+    private void showAiKeySettingsDialog() {
+        android.widget.LinearLayout container = new android.widget.LinearLayout(this);
+        container.setOrientation(android.widget.LinearLayout.VERTICAL);
+        container.setPadding(52, 24, 52, 8);
+
+        TextView tvStatus = new TextView(this);
+        String userKey = AiKeyStore.getUserApiKey(this);
+        String effectiveKey = AiKeyStore.getEffectiveApiKey(this);
+        if (!userKey.isEmpty()) {
+            tvStatus.setText("Trạng thái: Đang dùng Key cá nhân (" + AiKeyStore.maskKey(userKey) + ")");
+        } else if (!effectiveKey.isEmpty()) {
+            tvStatus.setText("Trạng thái: Đang dùng Key cục bộ (" + AiKeyStore.maskKey(effectiveKey) + ")");
+        } else {
+            tvStatus.setText("Trạng thái: Chưa có Key (đang chạy Ngoại tuyến thông minh).");
+        }
+        tvStatus.setTextSize(13);
+        tvStatus.setPadding(0, 0, 0, 16);
+        container.addView(tvStatus);
+
+        EditText etKey = new EditText(this);
+        etKey.setHint("Dán Gemini API Key (AIza...)");
+        etKey.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        etKey.setSingleLine(true);
+        if (!userKey.isEmpty()) {
+            etKey.setText(userKey);
+        }
+        container.addView(etKey);
+
+        new AlertDialog.Builder(this)
+                .setTitle("⚙️ Cài đặt Gemini AI (BYOK)")
+                .setView(container)
+                .setPositiveButton("Lưu Key", (dialog, which) -> {
+                    String input = etKey.getText().toString().trim();
+                    AiKeyStore.saveApiKey(this, input);
+                    Toast.makeText(this,
+                            input.isEmpty() ? "Đã xóa Key cá nhân." : "Đã lưu Gemini API Key!",
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNeutralButton("Xóa Key", (dialog, which) -> {
+                    AiKeyStore.saveApiKey(this, "");
+                    Toast.makeText(this, "Đã xóa Key cá nhân.", Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton("Đóng", null)
                 .show();

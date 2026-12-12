@@ -157,6 +157,19 @@
                 android:textStyle="bold" />
 
             <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnAiSettings"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/btn_duo_white"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:stateListAnimator="@null"
+                android:text="⚙️"
+                android:textSize="13sp" />
+
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnAiSuggestTasks"
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"

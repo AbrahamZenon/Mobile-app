@@ -158,5 +158,14 @@ public class AiTaskSuggestionTest {
         assertFalse(result.fromAi);
         assertEquals(7, result.tasks.size());
         assertTrue(result.statusMessage.contains("ngoại tuyến"));
+        assertTrue(result.fallbackReason.contains("Chưa nhập Gemini API Key"));
+    }
+
+    @Test
+    public void aiKeyStore_maskKeyHidesMiddleCharacters() {
+        assertEquals("", AiKeyStore.maskKey(null));
+        assertEquals("", AiKeyStore.maskKey("   "));
+        assertEquals("****", AiKeyStore.maskKey("12345678"));
+        assertEquals("AIza...wxyz", AiKeyStore.maskKey("AIzaSyAbCdEfGhIjKlMnOpQrstuvwxyz"));
     }
 }
