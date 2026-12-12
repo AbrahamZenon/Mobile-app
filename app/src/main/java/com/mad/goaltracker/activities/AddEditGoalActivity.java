@@ -24,7 +24,7 @@ import java.util.Locale;
 
 public class AddEditGoalActivity extends AppCompatActivity {
 
-    private EditText etGoalTitle, etGoalDescription;
+    private EditText etGoalTitle;
     private Spinner spGoalCategory, spGoalDifficulty;
     private RadioGroup rgGoalType;
     private RadioButton rbTargetNoDeadline, rbTargetWithDeadline, rbDeadlineNoTarget;
@@ -54,7 +54,6 @@ public class AddEditGoalActivity extends AppCompatActivity {
 
     private void initViews() {
         etGoalTitle = findViewById(R.id.etGoalTitle);
-        etGoalDescription = findViewById(R.id.etGoalDescription);
         spGoalCategory = findViewById(R.id.spGoalCategory);
         spGoalDifficulty = findViewById(R.id.spGoalDifficulty);
         rgGoalType = findViewById(R.id.rgGoalType);
@@ -120,7 +119,6 @@ public class AddEditGoalActivity extends AppCompatActivity {
     private void setupSaveButton() {
         btnSaveGoal.setOnClickListener(v -> {
             String title = etGoalTitle.getText().toString().trim();
-            String desc = etGoalDescription.getText().toString().trim();
             String category = spGoalCategory.getSelectedItem().toString();
             String difficulty = spGoalDifficulty.getSelectedItem().toString();
             String type;
@@ -146,7 +144,7 @@ public class AddEditGoalActivity extends AppCompatActivity {
             }
 
             String finalDeadline = requiresDeadline ? selectedDeadline : "";
-            Goal newGoal = new Goal(title, desc, category, type, difficulty, finalDeadline);
+            Goal newGoal = new Goal(title, "", category, type, difficulty, finalDeadline);
             long result = dbHelper.insertGoal(newGoal);
 
             if (result > 0) {

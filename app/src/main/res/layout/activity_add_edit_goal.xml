@@ -39,33 +39,10 @@
             android:layout_marginBottom="16dp"
             android:background="@drawable/bg_duo_input"
             android:hint="Ví dụ: Đạt chứng chỉ IELTS 7.5"
-            android:imeOptions="actionNext"
+            android:imeOptions="actionDone"
             android:inputType="text|textCapSentences"
             android:maxLines="1"
             android:paddingHorizontal="14dp"
-            android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_secondary" />
-
-        <!-- Mô tả chi tiết -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Mô tả chi tiết mục tiêu"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <EditText
-            android:id="@+id/etGoalDescription"
-            android:layout_width="match_parent"
-            android:layout_height="100dp"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="16dp"
-            android:background="@drawable/bg_duo_input"
-            android:gravity="top|start"
-            android:hint="Lý do muốn đạt mục tiêu, kết quả mong đợi..."
-            android:inputType="textMultiLine|textCapSentences"
-            android:padding="14dp"
             android:textColor="@color/text_primary"
             android:textColorHint="@color/text_secondary" />
 

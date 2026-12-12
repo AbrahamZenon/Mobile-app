@@ -92,7 +92,13 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
 
     private void displayGoalInfo() {
         tvDetailTitle.setText(goal.getTitle());
-        tvDetailDesc.setText(goal.getDescription() != null && !goal.getDescription().isEmpty() ? goal.getDescription() : "Không có mô tả chi tiết.");
+        String desc = goal.getDescription();
+        if (desc != null && !desc.trim().isEmpty()) {
+            tvDetailDesc.setVisibility(View.VISIBLE);
+            tvDetailDesc.setText(desc.trim());
+        } else {
+            tvDetailDesc.setVisibility(View.GONE);
+        }
         tvDetailCategory.setText(goal.getCategory());
         tvDetailDifficulty.setText("Độ khó: " + goal.getDifficulty() + " • " + goal.getShortTypeLabel());
         tvDetailDeadline.setText(goal.hasDeadline() ? ("Hạn chót: " + goal.getDeadline()) : "Thời hạn: Không giới hạn");
