@@ -32,6 +32,11 @@ public class DailyQuestStore {
     private static final String KEY_MILESTONE_PREFIX = "streak_milestone_claimed_";
     private static final String KEY_LAST_LEVEL = "last_seen_level";
     private static final String KEY_SOUND_ENABLED = "gamification_sound_enabled";
+    private static final String KEY_REWARDED_TASK_IDS = "rewarded_task_bonus_ids";
+    private static final String KEY_REWARDED_GOAL_IDS = "rewarded_goal_bonus_ids";
+    private static final String KEY_DAILY_XP_PREFIX = "daily_earned_xp_";
+    private static final String KEY_FIRST_ACTION_PREFIX = "first_action_bonus_";
+    private static final String KEY_DAILY_XP_GOAL_PREFIX = "daily_xp_goal_bonus_";
 
     private final SharedPreferences prefs;
 
@@ -212,6 +217,67 @@ public class DailyQuestStore {
 
     public void markStreakMilestoneClaimed(int milestoneDays) {
         prefs.edit().putBoolean(KEY_MILESTONE_PREFIX + milestoneDays, true).apply();
+    }
+
+    public boolean hasRewardedTaskBonus(int taskId) {
+        if (taskId <= 0) return false;
+        Set<String> stored = prefs.getStringSet(KEY_REWARDED_TASK_IDS, null);
+        return stored != null && stored.contains(String.valueOf(taskId));
+    }
+
+    public void markTaskBonusRewarded(int taskId) {
+        if (taskId <= 0) return;
+        Set<String> stored = prefs.getStringSet(KEY_REWARDED_TASK_IDS, null);
+        Set<String> updated = stored != null ? new HashSet<>(stored) : new HashSet<>();
+        if (updated.add(String.valueOf(taskId))) {
+            prefs.edit().putStringSet(KEY_REWARDED_TASK_IDS, updated).apply();
+        }
+    }
+
+    public boolean hasRewardedGoalBonus(int goalId) {
+        if (goalId <= 0) return false;
+        Set<String> stored = prefs.getStringSet(KEY_REWARDED_GOAL_IDS, null);
+        return stored != null && stored.contains(String.valueOf(goalId));
+    }
+
+    public void markGoalBonusRewarded(int goalId) {
+        if (goalId <= 0) return;
+        Set<String> stored = prefs.getStringSet(KEY_REWARDED_GOAL_IDS, null);
+        Set<String> updated = stored != null ? new HashSet<>(stored) : new HashSet<>();
+        if (updated.add(String.valueOf(goalId))) {
+            prefs.edit().putStringSet(KEY_REWARDED_GOAL_IDS, updated).apply();
+        }
+    }
+
+    public int getTodayEarnedXp(String dateYmd) {
+        if (dateYmd == null || dateYmd.trim().isEmpty()) return 0;
+        return Math.max(0, prefs.getInt(KEY_DAILY_XP_PREFIX + dateYmd.trim(), 0));
+    }
+
+    public void addTodayEarnedXp(String dateYmd, int deltaXp) {
+        if (dateYmd == null || dateYmd.trim().isEmpty() || deltaXp <= 0) return;
+        String key = KEY_DAILY_XP_PREFIX + dateYmd.trim();
+        prefs.edit().putInt(key, getTodayEarnedXp(dateYmd) + deltaXp).apply();
+    }
+
+    public boolean isFirstActionBonusClaimed(String dateYmd) {
+        if (dateYmd == null || dateYmd.trim().isEmpty()) return false;
+        return prefs.getBoolean(KEY_FIRST_ACTION_PREFIX + dateYmd.trim(), false);
+    }
+
+    public void markFirstActionBonusClaimed(String dateYmd) {
+        if (dateYmd == null || dateYmd.trim().isEmpty()) return;
+        prefs.edit().putBoolean(KEY_FIRST_ACTION_PREFIX + dateYmd.trim(), true).apply();
+    }
+
+    public boolean isDailyXpGoalBonusClaimed(String dateYmd) {
+        if (dateYmd == null || dateYmd.trim().isEmpty()) return false;
+        return prefs.getBoolean(KEY_DAILY_XP_GOAL_PREFIX + dateYmd.trim(), false);
+    }
+
+    public void markDailyXpGoalBonusClaimed(String dateYmd) {
+        if (dateYmd == null || dateYmd.trim().isEmpty()) return;
+        prefs.edit().putBoolean(KEY_DAILY_XP_GOAL_PREFIX + dateYmd.trim(), true).apply();
     }
 
     private String buildClaimKey(String dateYmd, String questId) {

@@ -263,8 +263,12 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
             tvLevelTitle.setText(String.format(Locale.US, "Level %d • %s", levelProgress.getLevel(), levelProgress.getRankTitle()));
             tvTotalXpPill.setText(String.format(Locale.US, "%d XP", levelProgress.getTotalXp()));
             pbLevelXp.setProgress(levelProgress.getProgressPercent());
-            tvLevelXpRemaining.setText(String.format(Locale.US, "%d / %d XP (còn %d XP lên cấp tiếp theo)",
-                    levelProgress.getCurrentLevelXp(), levelProgress.getXpForNextLevel(), levelProgress.getXpRemaining()));
+            int todayXp = progressEngine.getTodayEarnedXp();
+            int dailyTarget = progressEngine.getDailyXpTarget();
+            String dailyStatus = String.format(Locale.US, "\n⚡ Hôm nay: %d/%d XP%s",
+                    todayXp, dailyTarget, todayXp >= dailyTarget ? " (Đã đạt!)" : "");
+            tvLevelXpRemaining.setText(String.format(Locale.US, "%d / %d XP (còn %d XP lên cấp tiếp theo)%s",
+                    levelProgress.getCurrentLevelXp(), levelProgress.getXpForNextLevel(), levelProgress.getXpRemaining(), dailyStatus));
         }
 
         DailyQuestStore store = progressEngine.getStore();

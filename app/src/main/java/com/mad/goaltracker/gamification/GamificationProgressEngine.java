@@ -93,6 +93,84 @@ public class GamificationProgressEngine {
         return false;
     }
 
+    public int getTodayEarnedXp() {
+        return store.getTodayEarnedXp(StatisticsDateUtils.getTodayDateString());
+    }
+
+    public int getDailyXpTarget() {
+        return XpBonusCalculator.DAILY_XP_GOAL;
+    }
+
+    /**
+     * Tính & trao XP tối ưu khi hoàn thành Task (và Goal nếu vừa đạt 100%).
+     * Có chống farm trùng lặp khi người dùng tick/bỏ tick lại cùng một Task hoặc Goal.
+     */
+    public XpBonusCalculator.XpAwardBreakdown awardTaskCompletionXp(
+            int taskId,
+            String taskPriority,
+            int goalId,
+            String goalDifficulty,
+            boolean goalJustCompleted) {
+        int baseTaskXp = DatabaseHelper.getXpForTaskPriority(taskPriority);
+        if (taskId > 0 && store.hasRewardedTaskBonus(taskId)) {
+            return XpBonusCalculator.XpAwardBreakdown.duplicateGuard(baseTaskXp);
+        }
+
+        boolean grantGoalBonus = goalJustCompleted && (goalId <= 0 || !store.hasRewardedGoalBonus(goalId));
+        int baseXp = baseTaskXp + (grantGoalBonus ? XpLevelCalculator.XP_GOAL_COMPLETED : 0);
+        int diffBonus = XpBonusCalculator.getTaskDifficultyBonus(goalDifficulty)
+                + (grantGoalBonus ? XpBonusCalculator.getGoalDifficultyBonus(goalDifficulty) : 0);
+
+        String today = StatisticsDateUtils.getTodayDateString();
+        int completedToday = dbHelper.getCompletedTasksCountByDate(today);
+        int comboBonus = XpBonusCalculator.getDailyComboBonus(completedToday);
+        boolean isFirstAction = !store.isFirstActionBonusClaimed(today);
+        int currentStreak = getCombinedStreakSummary().getCurrentStreak();
+        boolean usedDouble = store.consumeDoubleXpCharge();
+        int todayXpBefore = store.getTodayEarnedXp(today);
+        boolean dailyGoalClaimed = store.isDailyXpGoalBonusClaimed(today);
+
+        XpBonusCalculator.XpAwardBreakdown breakdown = XpBonusCalculator.computeActionBreakdown(
+                baseXp, diffBonus, comboBonus, isFirstAction, currentStreak, usedDouble, todayXpBefore, dailyGoalClaimed
+        );
+
+        if (taskId > 0) store.markTaskBonusRewarded(taskId);
+        if (grantGoalBonus && goalId > 0) store.markGoalBonusRewarded(goalId);
+
+        int extra = breakdown.getTotalAwarded() - baseXp;
+        if (extra > 0) store.addExtraBonusXp(extra);
+        if (breakdown.getFirstActionBonus() > 0) store.markFirstActionBonusClaimed(today);
+        if (breakdown.getDailyGoalBonus() > 0) store.markDailyXpGoalBonusClaimed(today);
+        store.addTodayEarnedXp(today, breakdown.getTotalAwarded());
+
+        return breakdown;
+    }
+
+    /**
+     * Tính & trao XP tối ưu khi viết Nhật ký hành trình.
+     */
+    public XpBonusCalculator.XpAwardBreakdown awardJournalXp() {
+        int baseXp = XpLevelCalculator.XP_JOURNAL;
+        String today = StatisticsDateUtils.getTodayDateString();
+        boolean isFirstAction = !store.isFirstActionBonusClaimed(today);
+        int currentStreak = getCombinedStreakSummary().getCurrentStreak();
+        boolean usedDouble = store.consumeDoubleXpCharge();
+        int todayXpBefore = store.getTodayEarnedXp(today);
+        boolean dailyGoalClaimed = store.isDailyXpGoalBonusClaimed(today);
+
+        XpBonusCalculator.XpAwardBreakdown breakdown = XpBonusCalculator.computeActionBreakdown(
+                baseXp, 0, 0, isFirstAction, currentStreak, usedDouble, todayXpBefore, dailyGoalClaimed
+        );
+
+        int extra = breakdown.getTotalAwarded() - baseXp;
+        if (extra > 0) store.addExtraBonusXp(extra);
+        if (breakdown.getFirstActionBonus() > 0) store.markFirstActionBonusClaimed(today);
+        if (breakdown.getDailyGoalBonus() > 0) store.markDailyXpGoalBonusClaimed(today);
+        store.addTodayEarnedXp(today, breakdown.getTotalAwarded());
+
+        return breakdown;
+    }
+
     /**
      * Kiểm tra và áp dụng cả Hệ số Streak (+10%/+25%/+50%) lẫn Bùa Nhân Đôi XP (nếu còn lượt).
      *
@@ -291,7 +369,19 @@ public class GamificationProgressEngine {
             return false;
         }
         String today = StatisticsDateUtils.getTodayDateString();
-        return store.markQuestClaimed(today, quest.getId(), quest.getRewardXp());
+        boolean claimed = store.markQuestClaimed(today, quest.getId(), quest.getRewardXp());
+        if (claimed) {
+            int before = store.getTodayEarnedXp(today);
+            store.addTodayEarnedXp(today, quest.getRewardXp());
+            if (!store.isDailyXpGoalBonusClaimed(today)
+                    && before < XpBonusCalculator.DAILY_XP_GOAL
+                    && (before + quest.getRewardXp()) >= XpBonusCalculator.DAILY_XP_GOAL) {
+                store.markDailyXpGoalBonusClaimed(today);
+                store.addExtraBonusXp(XpBonusCalculator.DAILY_XP_GOAL_BONUS);
+                store.addTodayEarnedXp(today, XpBonusCalculator.DAILY_XP_GOAL_BONUS);
+            }
+        }
+        return claimed;
     }
 
     public DailyQuestStore getStore() {

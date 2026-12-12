@@ -196,16 +196,23 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
         refreshGoalProgress();
         loadTasks();
         if (transitioned) {
-            int baseXp = DatabaseHelper.getXpForTaskPriority(task.getPriority());
-            if (oldProgress < 100 && goal.getProgress() == 100) {
-                baseXp += com.mad.goaltracker.gamification.XpLevelCalculator.XP_GOAL_COMPLETED;
-            }
+            boolean goalJustCompleted = (oldProgress < 100 && goal.getProgress() == 100);
             com.mad.goaltracker.gamification.GamificationProgressEngine engine =
                     new com.mad.goaltracker.gamification.GamificationProgressEngine(GoalDetailActivity.this, dbHelper);
-            int xpEarned = engine.tryApplyDoubleXpBonus(baseXp);
+            com.mad.goaltracker.gamification.XpBonusCalculator.XpAwardBreakdown breakdown =
+                    engine.awardTaskCompletionXp(
+                            task.getId(),
+                            task.getPriority(),
+                            goal.getId(),
+                            goal.getDifficulty(),
+                            goalJustCompleted
+                    );
             com.mad.goaltracker.gamification.GamificationFeedbackHelper.playTaskCompleteFeedback(
-                    GoalDetailActivity.this, rvTasks, xpEarned, goal.getProgress() == 100
+                    GoalDetailActivity.this, rvTasks, breakdown.getTotalAwarded(), goal.getProgress() == 100
             );
+            if (breakdown.getTotalAwarded() > breakdown.getBaseXp() || breakdown.isDuplicateReawarded()) {
+                Toast.makeText(GoalDetailActivity.this, breakdown.getSummaryText(), Toast.LENGTH_SHORT).show();
+            }
             com.mad.goaltracker.gamification.AchievementEventCoordinator.triggerEvaluation(GoalDetailActivity.this);
         }
     }

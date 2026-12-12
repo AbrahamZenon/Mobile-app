@@ -13,7 +13,6 @@ import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -22,8 +21,6 @@ import com.mad.goaltracker.R;
 import com.mad.goaltracker.adapters.GoalAdapter;
 import com.mad.goaltracker.database.DatabaseHelper;
 import com.mad.goaltracker.gamification.AchievementEventCoordinator;
-import com.mad.goaltracker.gamification.DailyQuestUiHelper;
-import com.mad.goaltracker.gamification.GamificationFeedbackHelper;
 import com.mad.goaltracker.gamification.GamificationProgressEngine;
 import com.mad.goaltracker.gamification.StreakSummary;
 import com.mad.goaltracker.gamification.XpLevelCalculator;
@@ -37,12 +34,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Màn hình Dashboard chính của ứng dụng GoalTracker.
- * Tích hợp toàn diện các phân hệ của Thành viên 2 (Prompt 8):
- * - Điều hướng: StatisticsActivity, GamificationActivity, NotificationSettingsActivity.
- * - Thanh HUD góc trên trái: Streak (icon + số ngày), Level & thanh XP.
- * - Khối Nhiệm vụ hằng ngày (Daily Quests) + tiến độ huy hiệu.
- * - Tự động hiển thị Achievement Dialog khi có thành tích mới sau các thao tác nghiệp vụ.
+ * Màn hình Trang Chủ tối giản của GoalTracker với 2 trụ cột chính:
+ * 1. Thẻ tóm tắt Gamification (Streak, Level, thanh XP, mục tiêu XP trong ngày).
+ * 2. Danh sách Mục tiêu cá nhân + thanh 4 nút chuyển nhanh sang các tính năng phụ
+ *    (Thành tích & Nhiệm vụ, Vòng quay, Thống kê, Nhắc nhở).
  */
 public class MainActivity extends AppCompatActivity {
 
@@ -54,19 +49,19 @@ public class MainActivity extends AppCompatActivity {
     private FloatingActionButton fabAddGoal;
     private ImageButton btnSecuritySettings;
 
-    // Navigation & Gamification Views (Prompt 8)
-    private ImageButton btnStatistics;
-    private ImageButton btnGamification;
-    private ImageButton btnNotificationSettings;
+    // Navigation & Minimal Hero Gamification Views
+    private View btnStatistics;
+    private View btnGamification;
+    private View btnNotificationSettings;
+    private View btnDashboardWheel;
     private LinearLayout layoutTopHud;
-    private LinearLayout layoutDashboardQuestHeader;
-    private LinearLayout layoutDashboardDailyQuests;
     private CardView cardDashboardGamification;
-    private TextView btnDashboardWheel;
-    private TextView tvToggleQuests;
-    private boolean questsExpanded = true;
+    private TextView tvDashboardWheelLabel;
+    private TextView tvDashboardGamificationLabel;
     private TextView tvDashboardStreak;
     private TextView tvDashboardBadgeCount;
+    private TextView tvDashboardQuestSummary;
+    private TextView tvDashboardDailyXp;
     private TextView tvDashboardLevel;
     private TextView tvDashboardXpText;
     private ProgressBar pbDashboardXp;
@@ -117,18 +112,18 @@ public class MainActivity extends AppCompatActivity {
         fabAddGoal = findViewById(R.id.fabAddGoal);
         btnSecuritySettings = findViewById(R.id.btnSecuritySettings);
 
-        // Prompt 8 Navigation & Gamification views
         btnStatistics = findViewById(R.id.btnStatistics);
         btnGamification = findViewById(R.id.btnGamification);
         btnNotificationSettings = findViewById(R.id.btnNotificationSettings);
-        layoutTopHud = findViewById(R.id.layoutTopHud);
-        layoutDashboardQuestHeader = findViewById(R.id.layoutDashboardQuestHeader);
-        layoutDashboardDailyQuests = findViewById(R.id.layoutDashboardDailyQuests);
-        cardDashboardGamification = findViewById(R.id.cardDashboardGamification);
         btnDashboardWheel = findViewById(R.id.btnDashboardWheel);
-        tvToggleQuests = findViewById(R.id.tvToggleQuests);
+        layoutTopHud = findViewById(R.id.layoutTopHud);
+        cardDashboardGamification = findViewById(R.id.cardDashboardGamification);
+        tvDashboardWheelLabel = findViewById(R.id.tvDashboardWheelLabel);
+        tvDashboardGamificationLabel = findViewById(R.id.tvDashboardGamificationLabel);
         tvDashboardStreak = findViewById(R.id.tvDashboardStreak);
         tvDashboardBadgeCount = findViewById(R.id.tvDashboardBadgeCount);
+        tvDashboardQuestSummary = findViewById(R.id.tvDashboardQuestSummary);
+        tvDashboardDailyXp = findViewById(R.id.tvDashboardDailyXp);
         tvDashboardLevel = findViewById(R.id.tvDashboardLevel);
         tvDashboardXpText = findViewById(R.id.tvDashboardXpText);
         pbDashboardXp = findViewById(R.id.pbDashboardXp);
@@ -164,14 +159,12 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // Prompt 8 Navigation Listeners
         View.OnClickListener statsListener = v -> startActivity(new Intent(MainActivity.this, StatisticsActivity.class));
         if (btnStatistics != null) btnStatistics.setOnClickListener(statsListener);
 
         View.OnClickListener gamificationListener = v -> startActivity(new Intent(MainActivity.this, GamificationActivity.class));
         if (btnGamification != null) btnGamification.setOnClickListener(gamificationListener);
         if (layoutTopHud != null) layoutTopHud.setOnClickListener(gamificationListener);
-        if (layoutDashboardQuestHeader != null) layoutDashboardQuestHeader.setOnClickListener(gamificationListener);
         if (cardDashboardGamification != null) cardDashboardGamification.setOnClickListener(gamificationListener);
 
         View.OnClickListener notifListener = v -> startActivity(new Intent(MainActivity.this, NotificationSettingsActivity.class));
@@ -180,21 +173,8 @@ public class MainActivity extends AppCompatActivity {
         if (btnDashboardWheel != null) {
             btnDashboardWheel.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, LuckyWheelActivity.class)));
         }
-
-        if (tvToggleQuests != null && layoutDashboardDailyQuests != null) {
-            tvToggleQuests.setOnClickListener(v -> {
-                questsExpanded = !questsExpanded;
-                layoutDashboardDailyQuests.setVisibility(questsExpanded ? View.VISIBLE : View.GONE);
-                tvToggleQuests.setText(questsExpanded ? "▲" : "▼");
-            });
-        }
     }
 
-    /**
-     * Tải toàn bộ danh sách mục tiêu và dữ liệu Gamification trên luồng nền
-     * sau khi đảm bảo quá trình seed lần đầu của Application đã hoàn tất,
-     * tránh chặn Main Thread lúc khởi động gây đen màn hình.
-     */
     private void loadDashboardAndGoalsAsync(final boolean checkCelebrations) {
         final String filter = currentCategoryFilter;
         xpExecutor.execute(() -> {
@@ -215,6 +195,20 @@ public class MainActivity extends AppCompatActivity {
             final XpLevelCalculator.LevelProgress lp = engine.getCurrentLevelProgress();
             final List<DailyQuest> quests = engine.getTodayQuests();
             final int freeSpins = engine.getStore().getFreeSpinCount();
+            final int todayXp = engine.getTodayEarnedXp();
+            final int dailyXpTarget = engine.getDailyXpTarget();
+
+            int readyCount = 0;
+            int claimedCount = 0;
+            for (DailyQuest q : quests) {
+                if (q.isClaimed()) {
+                    claimedCount++;
+                } else if (q.isReadyToClaim()) {
+                    readyCount++;
+                }
+            }
+            final int readyQuests = readyCount;
+            final int claimedQuests = claimedCount;
 
             final List<Badge> pendingBadges = checkCelebrations
                     ? AchievementEventCoordinator.getPendingBadgesToCelebrate(MainActivity.this, dbHelper)
@@ -227,7 +221,7 @@ public class MainActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
 
                 goalAdapter.setGoalList(goals);
-                tvGoalCount.setText("Đang quản lý " + goals.size() + " mục tiêu");
+                tvGoalCount.setText(goals.size() + " mục tiêu");
                 if (goals.isEmpty()) {
                     tvEmptyGoals.setVisibility(View.VISIBLE);
                     rvGoals.setVisibility(View.GONE);
@@ -237,28 +231,40 @@ public class MainActivity extends AppCompatActivity {
                 }
 
                 if (tvDashboardBadgeCount != null) {
-                    tvDashboardBadgeCount.setText(unlockedBadges + " / " + totalBadges);
+                    tvDashboardBadgeCount.setText("⭐ " + unlockedBadges + "/" + totalBadges);
+                }
+                if (tvDashboardDailyXp != null) {
+                    tvDashboardDailyXp.setText(todayXp >= dailyXpTarget
+                            ? ("Hôm nay: " + todayXp + "/" + dailyXpTarget + " XP ✓")
+                            : ("Hôm nay: " + todayXp + "/" + dailyXpTarget + " XP"));
+                }
+                if (tvDashboardQuestSummary != null) {
+                    if (readyQuests > 0) {
+                        tvDashboardQuestSummary.setText("🎁 " + readyQuests + " nhiệm vụ chờ nhận XP!");
+                        tvDashboardQuestSummary.setTextColor(getResources().getColor(R.color.duo_green_dark));
+                    } else {
+                        tvDashboardQuestSummary.setText("🎯 Nhiệm vụ: " + claimedQuests + "/" + quests.size());
+                        tvDashboardQuestSummary.setTextColor(getResources().getColor(R.color.text_secondary));
+                    }
+                }
+                if (tvDashboardGamificationLabel != null) {
+                    tvDashboardGamificationLabel.setText(readyQuests > 0
+                            ? ("Nhiệm vụ (" + readyQuests + ")")
+                            : getString(R.string.nav_gamification));
                 }
                 if (tvDashboardStreak != null && combinedStreak != null) {
                     int s = combinedStreak.getCurrentStreak();
                     String suffix = (s > 0 && activeToday) ? " ngày ✓" : (s > 0 ? " ngày ⏳" : " ngày");
                     tvDashboardStreak.setText(s + suffix);
                 }
-                if (btnDashboardWheel != null) {
-                    btnDashboardWheel.setText(freeSpins > 0 ? ("🎡 Free (" + freeSpins + ")") : "🎡 Quay");
+                if (tvDashboardWheelLabel != null) {
+                    tvDashboardWheelLabel.setText(freeSpins > 0 ? ("Quay Free (" + freeSpins + ")") : "Vòng quay");
                 }
                 if (milestoneNotice != null) {
                     android.widget.Toast.makeText(MainActivity.this,
                             "🔥 Chúc mừng đạt " + milestoneNotice, android.widget.Toast.LENGTH_LONG).show();
                 }
                 bindLevelProgressUi(lp);
-                DailyQuestUiHelper.renderQuests(
-                        MainActivity.this,
-                        layoutDashboardDailyQuests,
-                        R.layout.item_dashboard_daily_quest,
-                        quests,
-                        MainActivity.this::handleClaimQuest
-                );
 
                 if (checkCelebrations) {
                     if (pendingBadges != null && !pendingBadges.isEmpty()) {
@@ -286,34 +292,5 @@ public class MainActivity extends AppCompatActivity {
         if (pbDashboardXp != null) {
             pbDashboardXp.setProgress(lp.getProgressPercent());
         }
-    }
-
-    private void handleClaimQuest(final DailyQuest quest, final View anchorView) {
-        xpExecutor.execute(() -> {
-            GamificationProgressEngine engine = new GamificationProgressEngine(MainActivity.this, dbHelper);
-            if (!engine.claimQuestReward(quest)) return;
-
-            final XpLevelCalculator.LevelProgress updatedLevel = engine.getCurrentLevelProgress();
-            final int newLevelUp = engine.consumeLevelUpIfAny();
-            final List<DailyQuest> updatedQuests = engine.getTodayQuests();
-
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                GamificationFeedbackHelper.playTaskCompleteFeedback(
-                        MainActivity.this, anchorView, quest.getRewardXp(), newLevelUp > 0
-                );
-                bindLevelProgressUi(updatedLevel);
-                DailyQuestUiHelper.renderQuests(
-                        MainActivity.this,
-                        layoutDashboardDailyQuests,
-                        R.layout.item_dashboard_daily_quest,
-                        updatedQuests,
-                        MainActivity.this::handleClaimQuest
-                );
-                if (newLevelUp > 0) {
-                    showLevelUpDialog(newLevelUp);
-                }
-            });
-        });
     }
 }
