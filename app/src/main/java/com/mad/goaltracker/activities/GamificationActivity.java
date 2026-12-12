@@ -1,6 +1,5 @@
 package com.mad.goaltracker.activities;
 
-import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
@@ -21,14 +20,12 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.mad.goaltracker.R;
 import com.mad.goaltracker.adapters.BadgeAdapter;
 import com.mad.goaltracker.database.DatabaseHelper;
-import com.mad.goaltracker.gamification.DailyQuestStore;
 import com.mad.goaltracker.gamification.DailyQuestUiHelper;
 import com.mad.goaltracker.gamification.DatabaseGamificationDataSource;
 import com.mad.goaltracker.gamification.GamificationFeedbackHelper;
 import com.mad.goaltracker.gamification.GamificationManager;
 import com.mad.goaltracker.gamification.GamificationProgressEngine;
 import com.mad.goaltracker.gamification.StreakShieldHelper;
-import com.mad.goaltracker.gamification.WheelRewardCatalog;
 import com.mad.goaltracker.gamification.XpLevelCalculator;
 import com.mad.goaltracker.models.Badge;
 import com.mad.goaltracker.models.DailyQuest;
@@ -43,7 +40,6 @@ import java.util.concurrent.Executors;
  * Màn hình Thành Tích & Gamification phong cách Duolingo của GoalTracker.
  * Hiển thị:
  * - Cấp độ & Điểm kinh nghiệm (XP & Level Progress Card)
- * - Banner Vòng quay phần thưởng & Túi vật phẩm
  * - 3 Nhiệm vụ hằng ngày (Daily Quests) nhận thưởng XP
  * - Tủ huy hiệu 2 cột hiển thị đầy đủ 8 huy hiệu thành tích
  * - Dialog ăn mừng kèm hiệu ứng Confetti khi mở khóa huy hiệu hoặc lên cấp mới
@@ -65,9 +61,6 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
     private TextView tvTotalXpPill;
     private ProgressBar pbLevelXp;
     private TextView tvLevelXpRemaining;
-    private View cardWheelBanner;
-    private TextView tvGamificationWheelSummary;
-    private Button btnOpenLuckyWheel;
 
     private LinearLayout layoutDailyQuestsContainer;
     private TextView tvBadgeProgressSummary;
@@ -119,9 +112,6 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
         tvTotalXpPill = findViewById(R.id.tvTotalXpPill);
         pbLevelXp = findViewById(R.id.pbLevelXp);
         tvLevelXpRemaining = findViewById(R.id.tvLevelXpRemaining);
-        cardWheelBanner = findViewById(R.id.cardWheelBanner);
-        tvGamificationWheelSummary = findViewById(R.id.tvGamificationWheelSummary);
-        btnOpenLuckyWheel = findViewById(R.id.btnOpenLuckyWheel);
 
         layoutDailyQuestsContainer = findViewById(R.id.layoutDailyQuestsContainer);
         tvBadgeProgressSummary = findViewById(R.id.tvBadgeProgressSummary);
@@ -132,10 +122,6 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
 
         btnBack.setOnClickListener(v -> onBackPressed());
         btnRefreshGamification.setOnClickListener(v -> loadGamificationData(true));
-
-        View.OnClickListener wheelListener = v -> startActivity(new Intent(GamificationActivity.this, LuckyWheelActivity.class));
-        if (btnOpenLuckyWheel != null) btnOpenLuckyWheel.setOnClickListener(wheelListener);
-        if (cardWheelBanner != null) cardWheelBanner.setOnClickListener(wheelListener);
 
         if (btnToggleSound != null) {
             btnToggleSound.setOnClickListener(v -> {
@@ -188,14 +174,13 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
                 final List<Badge> allBadges = dbHelper.getAllBadges();
                 final int unlockedCount = dbHelper.getUnlockedBadgesCount();
                 final XpLevelCalculator.LevelProgress levelProgress = progressEngine.getCurrentLevelProgress();
-                final int availableXp = progressEngine.getAvailableSpendableXp();
                 final List<DailyQuest> dailyQuests = progressEngine.getTodayQuests();
                 final int newLevelUp = progressEngine.consumeLevelUpIfAny();
 
                 mainHandler.post(() -> {
                     if (isFinishing() || isDestroyed()) return;
 
-                    bindGamificationData(levelProgress, availableXp, dailyQuests, allBadges, unlockedCount);
+                    bindGamificationData(levelProgress, dailyQuests, allBadges, unlockedCount);
 
                     if (shieldResult.didProtectAnyDay()) {
                         Toast.makeText(GamificationActivity.this,
@@ -229,34 +214,22 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
         });
     }
 
-    private void bindGamificationData(XpLevelCalculator.LevelProgress levelProgress, int availableXp,
+    private void bindLevelSummary(XpLevelCalculator.LevelProgress levelProgress) {
+        if (levelProgress == null) return;
+        tvLevelTitle.setText(String.format(Locale.US, "Level %d • %s", levelProgress.getLevel(), levelProgress.getRankTitle()));
+        tvTotalXpPill.setText(String.format(Locale.US, "%d XP", levelProgress.getTotalXp()));
+        pbLevelXp.setProgress(levelProgress.getProgressPercent());
+        int todayXp = progressEngine.getTodayEarnedXp();
+        int dailyTarget = progressEngine.getDailyXpTarget();
+        String dailyStatus = String.format(Locale.US, "\n⚡ Hôm nay: %d/%d XP%s",
+                todayXp, dailyTarget, todayXp >= dailyTarget ? " (Đã đạt!)" : "");
+        tvLevelXpRemaining.setText(String.format(Locale.US, "%d / %d XP (còn %d XP lên cấp tiếp theo)%s",
+                levelProgress.getCurrentLevelXp(), levelProgress.getXpForNextLevel(), levelProgress.getXpRemaining(), dailyStatus));
+    }
+
+    private void bindGamificationData(XpLevelCalculator.LevelProgress levelProgress,
                                       List<DailyQuest> quests, List<Badge> badges, int unlockedCount) {
-        if (levelProgress != null) {
-            tvLevelTitle.setText(String.format(Locale.US, "Level %d • %s", levelProgress.getLevel(), levelProgress.getRankTitle()));
-            tvTotalXpPill.setText(String.format(Locale.US, "%d XP", levelProgress.getTotalXp()));
-            pbLevelXp.setProgress(levelProgress.getProgressPercent());
-            int todayXp = progressEngine.getTodayEarnedXp();
-            int dailyTarget = progressEngine.getDailyXpTarget();
-            String dailyStatus = String.format(Locale.US, "\n⚡ Hôm nay: %d/%d XP%s",
-                    todayXp, dailyTarget, todayXp >= dailyTarget ? " (Đã đạt!)" : "");
-            tvLevelXpRemaining.setText(String.format(Locale.US, "%d / %d XP (còn %d XP lên cấp tiếp theo)%s",
-                    levelProgress.getCurrentLevelXp(), levelProgress.getXpForNextLevel(), levelProgress.getXpRemaining(), dailyStatus));
-        }
-
-        DailyQuestStore store = progressEngine.getStore();
-        int shields = store.getStreakShieldCount();
-        int freeSpins = store.getFreeSpinCount();
-        int doubleXp = store.getDoubleXpCharges();
-        if (tvGamificationWheelSummary != null) {
-            tvGamificationWheelSummary.setText(String.format(Locale.US,
-                    "Khả dụng: %d XP • 🛡️ %d • 🎟️ %d • ⚡ %d", availableXp, shields, freeSpins, doubleXp));
-        }
-        if (btnOpenLuckyWheel != null) {
-            btnOpenLuckyWheel.setText(freeSpins > 0
-                    ? String.format(Locale.US, "QUAY FREE (%d)", freeSpins)
-                    : String.format(Locale.US, "QUAY (-%d XP)", WheelRewardCatalog.SPIN_COST_XP));
-        }
-
+        bindLevelSummary(levelProgress);
         renderDailyQuests(quests);
 
         int totalBadges = (badges != null && !badges.isEmpty()) ? badges.size() : 8;
@@ -283,7 +256,6 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
             if (!claimed) return;
 
             final XpLevelCalculator.LevelProgress updatedLevel = progressEngine.getCurrentLevelProgress();
-            final int updatedAvailableXp = progressEngine.getAvailableSpendableXp();
             final int newLevelUp = progressEngine.consumeLevelUpIfAny();
             final List<DailyQuest> updatedQuests = progressEngine.getTodayQuests();
 
@@ -292,17 +264,7 @@ public class GamificationActivity extends AppCompatActivity implements BadgeAdap
                 GamificationFeedbackHelper.playTaskCompleteFeedback(
                         GamificationActivity.this, anchorView, quest.getRewardXp(), newLevelUp > 0
                 );
-                tvLevelTitle.setText(String.format(Locale.US, "Level %d • %s", updatedLevel.getLevel(), updatedLevel.getRankTitle()));
-                tvTotalXpPill.setText(String.format(Locale.US, "%d XP", updatedLevel.getTotalXp()));
-                pbLevelXp.setProgress(updatedLevel.getProgressPercent());
-                tvLevelXpRemaining.setText(String.format(Locale.US, "%d / %d XP (còn %d XP lên cấp tiếp theo)",
-                        updatedLevel.getCurrentLevelXp(), updatedLevel.getXpForNextLevel(), updatedLevel.getXpRemaining()));
-                DailyQuestStore store = progressEngine.getStore();
-                if (tvGamificationWheelSummary != null) {
-                    tvGamificationWheelSummary.setText(String.format(Locale.US,
-                            "Khả dụng: %d XP • 🛡️ %d • 🎟️ %d • ⚡ %d",
-                            updatedAvailableXp, store.getStreakShieldCount(), store.getFreeSpinCount(), store.getDoubleXpCharges()));
-                }
+                bindLevelSummary(updatedLevel);
                 renderDailyQuests(updatedQuests);
 
                 if (newLevelUp > 0) {
