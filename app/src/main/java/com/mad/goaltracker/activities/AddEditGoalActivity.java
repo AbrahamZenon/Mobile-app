@@ -6,6 +6,7 @@ import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -31,6 +32,7 @@ public class AddEditGoalActivity extends AppCompatActivity {
     private LinearLayout layoutDeadlineSection;
     private TextView tvDeadlineLabel;
     private Button btnPickDeadline, btnSaveGoal;
+    private ImageButton btnBackAddGoal;
 
     private DatabaseHelper dbHelper;
     private String selectedDeadline = "";
@@ -64,6 +66,10 @@ public class AddEditGoalActivity extends AppCompatActivity {
         tvDeadlineLabel = findViewById(R.id.tvDeadlineLabel);
         btnPickDeadline = findViewById(R.id.btnPickDeadline);
         btnSaveGoal = findViewById(R.id.btnSaveGoal);
+        btnBackAddGoal = findViewById(R.id.btnBackAddGoal);
+        if (btnBackAddGoal != null) {
+            btnBackAddGoal.setOnClickListener(v -> finish());
+        }
     }
 
     private void setupGoalTypeListener() {
@@ -71,16 +77,16 @@ public class AddEditGoalActivity extends AppCompatActivity {
             if (checkedId == R.id.rbTargetNoDeadline) {
                 layoutDeadlineSection.setVisibility(View.GONE);
                 selectedDeadline = "";
-                btnPickDeadline.setText("Chọn ngày hoàn thành");
+                btnPickDeadline.setText("📅 Chọn ngày hoàn thành");
             } else if (checkedId == R.id.rbDeadlineNoTarget) {
                 layoutDeadlineSection.setVisibility(View.VISIBLE);
-                tvDeadlineLabel.setText("Ngày kết thúc chu kỳ duy trì (*)");
+                tvDeadlineLabel.setText("NGÀY KẾT THÚC CHU KỲ DUY TRÌ (*)");
                 if (etGoalTitle.getText().toString().trim().isEmpty()) {
                     etGoalTitle.setHint("Ví dụ: Duy trì chạy bộ 20 phút mỗi sáng");
                 }
             } else {
                 layoutDeadlineSection.setVisibility(View.VISIBLE);
-                tvDeadlineLabel.setText("Ngày hạn chót (Deadline) (*)");
+                tvDeadlineLabel.setText("NGÀY HẠN CHÓT (DEADLINE) (*)");
                 if (etGoalTitle.getText().toString().trim().isEmpty()) {
                     etGoalTitle.setHint("Ví dụ: Đạt chứng chỉ IELTS 7.5");
                 }

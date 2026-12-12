@@ -1,173 +1,262 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
-    android:padding="18dp">
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_duo_card"
         android:orientation="vertical"
-        android:padding="18dp">
+        android:paddingBottom="28dp">
 
-        <TextView
-            android:id="@+id/tvFormTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="18dp"
-            android:text="Thiết Lập Mục Tiêu Mới"
-            android:textColor="@color/duo_green_dark"
-            android:textSize="22sp"
-            android:textStyle="bold" />
-
-        <!-- Tên mục tiêu -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Tên mục tiêu (*)"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <EditText
-            android:id="@+id/etGoalTitle"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="16dp"
-            android:background="@drawable/bg_duo_input"
-            android:hint="Ví dụ: Đạt chứng chỉ IELTS 7.5"
-            android:imeOptions="actionDone"
-            android:inputType="text|textCapSentences"
-            android:maxLines="1"
-            android:paddingHorizontal="14dp"
-            android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_secondary" />
-
-        <!-- Lĩnh vực -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Lĩnh vực"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <Spinner
-            android:id="@+id/spGoalCategory"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="16dp"
-            android:background="@drawable/bg_duo_input"
-            android:paddingHorizontal="8dp" />
-
-        <!-- Loại mục tiêu (3 chế độ) -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Loại mục tiêu"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <RadioGroup
-            android:id="@+id/rgGoalType"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="16dp"
-            android:orientation="vertical">
-
-            <RadioButton
-                android:id="@+id/rbTargetNoDeadline"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:buttonTint="@color/duo_green"
-                android:text="🎯 Có đích, không thời hạn (theo cột mốc)"
-                android:textColor="@color/text_primary"
-                android:textSize="13.5sp" />
-
-            <RadioButton
-                android:id="@+id/rbTargetWithDeadline"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:buttonTint="@color/duo_green"
-                android:checked="true"
-                android:text="🏁 Có đích, có thời hạn (chốt hạn chót)"
-                android:textColor="@color/text_primary"
-                android:textSize="13.5sp" />
-
-            <RadioButton
-                android:id="@+id/rbDeadlineNoTarget"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:buttonTint="@color/duo_green"
-                android:text="⏳ Có thời hạn, không có đích (rèn thói quen)"
-                android:textColor="@color/text_primary"
-                android:textSize="13.5sp" />
-        </RadioGroup>
-
-        <!-- Độ khó -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Mức độ khó của mục tiêu"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <Spinner
-            android:id="@+id/spGoalDifficulty"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="16dp"
-            android:background="@drawable/bg_duo_input"
-            android:paddingHorizontal="8dp" />
-
-        <!-- Hạn chót Deadline (ẩn khi chọn Không thời hạn) -->
+        <!-- Seamless Branded Green Header -->
         <LinearLayout
-            android:id="@+id/layoutDeadlineSection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:background="@drawable/bg_home_header"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="30dp">
 
-            <TextView
-                android:id="@+id/tvDeadlineLabel"
-                android:layout_width="wrap_content"
+            <ImageButton
+                android:id="@+id/btnBackAddGoal"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_circle_soft"
+                android:backgroundTint="#28FFFFFF"
+                android:contentDescription="Quay lại"
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_arrow_back"
+                app:tint="@android:color/white" />
+
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="Ngày hạn chót (Deadline) (*)"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnPickDeadline"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="6dp"
-                android:layout_marginBottom="24dp"
-                android:background="@drawable/btn_duo_white"
-                android:text="Chọn ngày hoàn thành"
-                android:textAllCaps="false"
-                android:textColor="@color/duo_blue_dark"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Thiết Lập Mục Tiêu"
+                    android:textColor="@android:color/white"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Chọn loại mục tiêu phù hợp với nhịp độ của bạn"
+                    android:textColor="#EBFFFFFF"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- Nút Lưu 3D Duolingo -->
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnSaveGoal"
+        <!-- Floating White Form Card -->
+        <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:background="@drawable/btn_duo_green"
-            android:text="LƯU MỤC TIÊU"
-            android:textColor="@color/surface"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="-16dp"
+            app:cardBackgroundColor="@color/surface"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="3dp">
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <!-- Tên mục tiêu -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.04"
+                    android:text="TÊN MỤC TIÊU (*)"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/etGoalTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="14dp"
+                    android:background="@drawable/bg_duo_input"
+                    android:hint="Ví dụ: Đạt chứng chỉ IELTS 7.5"
+                    android:imeOptions="actionDone"
+                    android:inputType="text|textCapSentences"
+                    android:maxLines="1"
+                    android:paddingHorizontal="14dp"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:textSize="14.5sp" />
+
+                <!-- 2-Column Row: Lĩnh vực & Độ khó -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:letterSpacing="0.04"
+                            android:text="LĨNH VỰC"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <Spinner
+                            android:id="@+id/spGoalCategory"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_duo_input"
+                            android:paddingHorizontal="6dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:letterSpacing="0.04"
+                            android:text="ĐỘ KHÓ"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <Spinner
+                            android:id="@+id/spGoalDifficulty"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_duo_input"
+                            android:paddingHorizontal="6dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Loại mục tiêu (3 chế độ) -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.04"
+                    android:text="LOẠI MỤC TIÊU"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/rgGoalType"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="14dp"
+                    android:background="@drawable/bg_duo_input"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="6dp">
+
+                    <RadioButton
+                        android:id="@+id/rbTargetNoDeadline"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:buttonTint="@color/duo_green"
+                        android:paddingVertical="6dp"
+                        android:text="🎯 Có đích, không thời hạn (theo cột mốc)"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13.5sp" />
+
+                    <RadioButton
+                        android:id="@+id/rbTargetWithDeadline"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:buttonTint="@color/duo_green"
+                        android:checked="true"
+                        android:paddingVertical="6dp"
+                        android:text="🏁 Có đích, có thời hạn (chốt hạn chót)"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13.5sp" />
+
+                    <RadioButton
+                        android:id="@+id/rbDeadlineNoTarget"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:buttonTint="@color/duo_green"
+                        android:paddingVertical="6dp"
+                        android:text="⏳ Có thời hạn, không có đích (rèn thói quen)"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13.5sp" />
+                </RadioGroup>
+
+                <!-- Hạn chót Deadline (ẩn khi chọn Không thời hạn) -->
+                <LinearLayout
+                    android:id="@+id/layoutDeadlineSection"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvDeadlineLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.04"
+                        android:text="NGÀY HẠN CHÓT (DEADLINE) (*)"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnPickDeadline"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="18dp"
+                        android:background="@drawable/btn_duo_white"
+                        android:text="📅 Chọn ngày hoàn thành"
+                        android:textAllCaps="false"
+                        android:textColor="@color/duo_blue_dark"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Nút Lưu 3D Duolingo -->
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnSaveGoal"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:background="@drawable/btn_duo_green"
+                    android:text="LƯU MỤC TIÊU"
+                    android:textColor="@color/surface"
+                    android:textSize="15.5sp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
     </LinearLayout>
-</ScrollView>
+</androidx.core.widget.NestedScrollView>
