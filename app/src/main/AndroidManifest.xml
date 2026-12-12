@@ -58,13 +58,15 @@
         <activity
             android:name=".activities.JournalActivity"
             android:exported="false"
-            android:parentActivityName=".activities.GoalDetailActivity" />
+            android:parentActivityName=".activities.GoalDetailActivity"
+            android:theme="@style/Theme.GoalTracker.NoActionBar" />
 
         <!-- Màn hình viết nhật ký mới -->
         <activity
             android:name=".activities.AddJournalActivity"
             android:exported="false"
-            android:parentActivityName=".activities.JournalActivity" />
+            android:parentActivityName=".activities.JournalActivity"
+            android:theme="@style/Theme.GoalTracker.NoActionBar" />
 
         <!-- Màn hình thống kê tiến độ, phân bố danh mục và năng suất 7 ngày (Prompt 5) -->
         <activity

@@ -3,6 +3,7 @@ package com.mad.goaltracker.activities;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -26,7 +27,8 @@ public class JournalActivity extends AppCompatActivity {
 
     private RecyclerView rvJournals;
     private JournalAdapter journalAdapter;
-    private TextView tvEmptyJournals;
+    private TextView tvEmptyJournals, tvJournalGoalSubtitle;
+    private ImageButton btnBackJournal;
     private FloatingActionButton fabAddJournal;
 
     @Override
@@ -38,11 +40,10 @@ public class JournalActivity extends AppCompatActivity {
         goalId = getIntent().getIntExtra("GOAL_ID", -1);
         goalTitle = getIntent().getStringExtra("GOAL_TITLE");
 
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle("Nhật ký: " + goalTitle);
-        }
-
         initViews();
+        if (tvJournalGoalSubtitle != null && goalTitle != null && !goalTitle.trim().isEmpty()) {
+            tvJournalGoalSubtitle.setText(goalTitle.trim());
+        }
         setupRecyclerView();
         setupFab();
     }
@@ -56,7 +57,13 @@ public class JournalActivity extends AppCompatActivity {
     private void initViews() {
         rvJournals = findViewById(R.id.rvJournals);
         tvEmptyJournals = findViewById(R.id.tvEmptyJournals);
+        tvJournalGoalSubtitle = findViewById(R.id.tvJournalGoalSubtitle);
+        btnBackJournal = findViewById(R.id.btnBackJournal);
         fabAddJournal = findViewById(R.id.fabAddJournal);
+
+        if (btnBackJournal != null) {
+            btnBackJournal.setOnClickListener(v -> finish());
+        }
     }
 
     private void setupRecyclerView() {

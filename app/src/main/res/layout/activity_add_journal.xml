@@ -1,96 +1,159 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
-    android:padding="18dp">
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_duo_card"
         android:orientation="vertical"
-        android:padding="18dp">
+        android:paddingBottom="28dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            android:text="Ghi Chép Hành Trình"
-            android:textColor="@color/duo_green_dark"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Tâm trạng hôm nay của bạn:"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <Spinner
-            android:id="@+id/spJournalMood"
+        <!-- Seamless Branded Green Header -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="16dp"
-            android:background="@drawable/bg_duo_input"
-            android:paddingHorizontal="8dp" />
-
-        <TextView
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Nội dung nhật ký (*)"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:background="@drawable/bg_home_header"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="30dp">
 
-        <EditText
-            android:id="@+id/etJournalContent"
+            <ImageButton
+                android:id="@+id/btnBackAddJournal"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_circle_soft"
+                android:backgroundTint="#28FFFFFF"
+                android:contentDescription="Quay lại"
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_arrow_back"
+                app:tint="@android:color/white" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Ghi Chép Hành Trình"
+                    android:textColor="@android:color/white"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Lưu lại cảm xúc và rút kinh nghiệm hôm nay"
+                    android:textColor="#EBFFFFFF"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Floating White Form Card -->
+        <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
-            android:layout_height="120dp"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="16dp"
-            android:background="@drawable/bg_duo_input"
-            android:gravity="top|start"
-            android:hint="Hôm nay bạn đã làm được gì? Cảm thấy thế nào? Gặp khó khăn gì?"
-            android:inputType="textMultiLine|textCapSentences"
-            android:padding="14dp"
-            android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_secondary" />
-
-        <TextView
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Đánh giá &amp; Điều chỉnh chiến lược (nếu có)"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="-16dp"
+            app:cardBackgroundColor="@color/surface"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="3dp">
 
-        <EditText
-            android:id="@+id/etJournalStrategy"
-            android:layout_width="match_parent"
-            android:layout_height="84dp"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="24dp"
-            android:background="@drawable/bg_duo_input"
-            android:gravity="top|start"
-            android:hint="Cần thay đổi điều gì trong cách làm để đạt hiệu quả cao hơn?"
-            android:inputType="textMultiLine|textCapSentences"
-            android:padding="14dp"
-            android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_secondary" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnSaveJournal"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:background="@drawable/btn_duo_green"
-            android:text="LƯU BÀI VIẾT"
-            android:textColor="@color/surface"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.04"
+                    android:text="TÂM TRẠNG HÔM NAY"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
 
+                <Spinner
+                    android:id="@+id/spJournalMood"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/bg_duo_input"
+                    android:paddingHorizontal="8dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.04"
+                    android:text="NỘI DUNG NHẬT KÝ (*)"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/etJournalContent"
+                    android:layout_width="match_parent"
+                    android:layout_height="120dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/bg_duo_input"
+                    android:gravity="top|start"
+                    android:hint="Hôm nay bạn đã làm được gì? Cảm thấy thế nào? Gặp khó khăn gì?"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:padding="14dp"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:textSize="14.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.04"
+                    android:text="ĐÁNH GIÁ &amp; ĐIỀU CHỈNH CHIẾN LƯỢC"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/etJournalStrategy"
+                    android:layout_width="match_parent"
+                    android:layout_height="88dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="20dp"
+                    android:background="@drawable/bg_duo_input"
+                    android:gravity="top|start"
+                    android:hint="Cần thay đổi điều gì trong cách làm để đạt hiệu quả cao hơn?"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:padding="14dp"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:textSize="14.5sp" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnSaveJournal"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:background="@drawable/btn_duo_green"
+                    android:text="LƯU BÀI VIẾT"
+                    android:textColor="@color/surface"
+                    android:textSize="15.5sp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
     </LinearLayout>
-</ScrollView>
+</androidx.core.widget.NestedScrollView>

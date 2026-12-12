@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.Spinner;
 import android.widget.Toast;
 
@@ -25,6 +26,7 @@ public class AddJournalActivity extends AppCompatActivity {
     private Spinner spJournalMood;
     private EditText etJournalContent, etJournalStrategy;
     private Button btnSaveJournal;
+    private ImageButton btnBackAddJournal;
 
     private final String[] moods = {"Tuyệt vời ⭐", "Tốt 😊", "Bình thường 😐", "Cần cố gắng nhiều hơn 💪"};
 
@@ -46,6 +48,10 @@ public class AddJournalActivity extends AppCompatActivity {
         etJournalContent = findViewById(R.id.etJournalContent);
         etJournalStrategy = findViewById(R.id.etJournalStrategy);
         btnSaveJournal = findViewById(R.id.btnSaveJournal);
+        btnBackAddJournal = findViewById(R.id.btnBackAddJournal);
+        if (btnBackAddJournal != null) {
+            btnBackAddJournal.setOnClickListener(v -> finish());
+        }
     }
 
     private void setupMoodSpinner() {
