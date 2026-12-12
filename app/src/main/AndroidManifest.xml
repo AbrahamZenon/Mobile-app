@@ -50,7 +50,8 @@
         <activity
             android:name=".activities.GoalDetailActivity"
             android:exported="false"
-            android:parentActivityName=".activities.MainActivity" />
+            android:parentActivityName=".activities.MainActivity"
+            android:theme="@style/Theme.GoalTracker.NoActionBar" />
 
         <!-- Màn hình ghi chú & nhật ký hành trình -->
         <activity

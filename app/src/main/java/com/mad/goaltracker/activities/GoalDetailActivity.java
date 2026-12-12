@@ -35,10 +35,11 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
     private Goal goal;
     private DatabaseHelper dbHelper;
 
-    private TextView tvDetailTitle, tvDetailDesc, tvDetailCategory, tvDetailDifficulty, tvDetailDeadline, tvDetailProgressText, tvEmptyTasks;
+    private TextView tvDetailTitle, tvDetailDesc, tvDetailCategory, tvDetailDifficulty, tvDetailDeadline, tvDetailProgressText, tvEmptyTasks, tvAiSuggestLabel, tvTaskCount;
     private ProgressBar progressBarDetail;
-    private Button btnOpenJournal, btnAddTask, btnAiSuggestTasks, btnAiSettings;
-    private ImageButton btnDeleteGoal;
+    private View btnOpenJournal, btnAiSuggestTasks, btnAiSettings;
+    private Button btnAddTask;
+    private ImageButton btnDeleteGoal, btnBackDetail;
     private final ExecutorService aiExecutor = Executors.newSingleThreadExecutor();
     private EditText etTaskTitle;
     private Spinner spPlanType, spTaskPriority;
@@ -78,8 +79,11 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
         tvDetailDeadline = findViewById(R.id.tvDetailDeadline);
         tvDetailProgressText = findViewById(R.id.tvDetailProgressText);
         tvEmptyTasks = findViewById(R.id.tvEmptyTasks);
+        tvAiSuggestLabel = findViewById(R.id.tvAiSuggestLabel);
+        tvTaskCount = findViewById(R.id.tvTaskCount);
         progressBarDetail = findViewById(R.id.progressBarDetail);
         btnOpenJournal = findViewById(R.id.btnOpenJournal);
+        btnBackDetail = findViewById(R.id.btnBackDetail);
         btnDeleteGoal = findViewById(R.id.btnDeleteGoal);
         etTaskTitle = findViewById(R.id.etTaskTitle);
         btnAddTask = findViewById(R.id.btnAddTask);
@@ -100,7 +104,7 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
             tvDetailDesc.setVisibility(View.GONE);
         }
         tvDetailCategory.setText(goal.getCategory());
-        tvDetailDifficulty.setText("Độ khó: " + goal.getDifficulty() + " • " + goal.getShortTypeLabel());
+        tvDetailDifficulty.setText(goal.getDifficulty() + " • " + goal.getShortTypeLabel());
         tvDetailDeadline.setText(goal.hasDeadline() ? ("Hạn chót: " + goal.getDeadline()) : "Thời hạn: Không giới hạn");
         updateProgressViews(goal.getProgress());
     }
@@ -149,6 +153,9 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
         if (btnAiSettings != null) {
             btnAiSettings.setOnClickListener(v -> showAiKeySettingsDialog());
         }
+        if (btnBackDetail != null) {
+            btnBackDetail.setOnClickListener(v -> finish());
+        }
 
         btnOpenJournal.setOnClickListener(v -> {
             Intent intent = new Intent(GoalDetailActivity.this, JournalActivity.class);
@@ -174,6 +181,14 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
     private void loadTasks() {
         List<Task> tasks = dbHelper.getTasksByGoal(goal.getId());
         taskAdapter.setTaskList(tasks);
+
+        if (tvTaskCount != null) {
+            int done = 0;
+            for (Task t : tasks) {
+                if (t.isCompleted()) done++;
+            }
+            tvTaskCount.setText(done + "/" + tasks.size() + " xong");
+        }
 
         if (tasks.isEmpty()) {
             tvEmptyTasks.setVisibility(View.VISIBLE);
@@ -232,7 +247,9 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
 
     private void requestAiSuggestions() {
         btnAiSuggestTasks.setEnabled(false);
-        btnAiSuggestTasks.setText("⏳ Đang gợi ý...");
+        if (tvAiSuggestLabel != null) {
+            tvAiSuggestLabel.setText("⏳ Đang gợi ý...");
+        }
 
         List<Task> existingTasks = dbHelper.getTasksByGoal(goal.getId());
         List<String> existingTitles = new ArrayList<>();
@@ -253,7 +270,9 @@ public class GoalDetailActivity extends AppCompatActivity implements TaskAdapter
                     return;
                 }
                 btnAiSuggestTasks.setEnabled(true);
-                btnAiSuggestTasks.setText("✨ AI Gợi ý");
+                if (tvAiSuggestLabel != null) {
+                    tvAiSuggestLabel.setText("AI Gợi ý");
+                }
 
                 if (result.tasks.isEmpty()) {
                     Toast.makeText(this, "Không còn gợi ý mới nào chưa có trong kế hoạch.", Toast.LENGTH_SHORT).show();
