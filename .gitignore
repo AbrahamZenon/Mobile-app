@@ -9,6 +9,7 @@
 **/build/
 .gradle/
 local.properties
+release-apk/
 **/android/app/build/
 **/android/.gradle/
 **/android/captures/
