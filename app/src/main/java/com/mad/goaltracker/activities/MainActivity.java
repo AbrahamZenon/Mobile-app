@@ -24,7 +24,6 @@ import com.mad.goaltracker.R;
 import com.mad.goaltracker.adapters.GoalAdapter;
 import com.mad.goaltracker.database.DatabaseHelper;
 import com.mad.goaltracker.gamification.AchievementEventCoordinator;
-import com.mad.goaltracker.gamification.DailyCheckInHelper;
 import com.mad.goaltracker.gamification.GamificationProgressEngine;
 import com.mad.goaltracker.gamification.StreakCalculator;
 import com.mad.goaltracker.gamification.StreakShieldHelper;
@@ -72,10 +71,6 @@ public class MainActivity extends AppCompatActivity {
     private ImageView ivDashboardStreakFlame;
     private TextView tvDashboardStreakNumber;
     private LinearLayout layoutDashboardStreakWeekStrip;
-    private TextView tvDashboardLongestStreak;
-    private TextView tvDashboardShieldCount;
-    private TextView tvDashboardStreakMultiplier;
-    private TextView tvDashboardStreakEncouragement;
 
     private final ExecutorService xpExecutor = Executors.newSingleThreadExecutor();
     private String currentCategoryFilter = "Tất cả";
@@ -135,10 +130,6 @@ public class MainActivity extends AppCompatActivity {
         ivDashboardStreakFlame = findViewById(R.id.ivDashboardStreakFlame);
         tvDashboardStreakNumber = findViewById(R.id.tvDashboardStreakNumber);
         layoutDashboardStreakWeekStrip = findViewById(R.id.layoutDashboardStreakWeekStrip);
-        tvDashboardLongestStreak = findViewById(R.id.tvDashboardLongestStreak);
-        tvDashboardShieldCount = findViewById(R.id.tvDashboardShieldCount);
-        tvDashboardStreakMultiplier = findViewById(R.id.tvDashboardStreakMultiplier);
-        tvDashboardStreakEncouragement = findViewById(R.id.tvDashboardStreakEncouragement);
     }
 
     private void setupRecyclerView() {
@@ -207,7 +198,6 @@ public class MainActivity extends AppCompatActivity {
                     : null;
             final XpLevelCalculator.LevelProgress lp = engine.getCurrentLevelProgress();
             final List<DailyQuest> quests = engine.getTodayQuests();
-            final int shields = engine.getStore().getStreakShieldCount();
             final int freeSpins = engine.getStore().getFreeSpinCount();
             final int todayXp = engine.getTodayEarnedXp();
             final int dailyXpTarget = engine.getDailyXpTarget();
@@ -247,28 +237,9 @@ public class MainActivity extends AppCompatActivity {
                 }
 
                 int currentStreak = combinedStreak != null ? combinedStreak.getCurrentStreak() : 0;
-                int longestStreak = combinedStreak != null ? combinedStreak.getLongestStreak() : 0;
 
                 if (tvDashboardStreakNumber != null) {
                     tvDashboardStreakNumber.setText(String.format(Locale.US, "%d NGÀY", currentStreak));
-                }
-                if (tvDashboardLongestStreak != null) {
-                    tvDashboardLongestStreak.setText(getString(R.string.streak_record_label, longestStreak));
-                }
-                if (tvDashboardShieldCount != null) {
-                    tvDashboardShieldCount.setText(String.format(Locale.US, "🛡️ %d Khiên", shields));
-                }
-                if (tvDashboardStreakMultiplier != null) {
-                    int bonusPct = DailyCheckInHelper.getStreakBonusPercent(currentStreak);
-                    if (bonusPct > 0) {
-                        tvDashboardStreakMultiplier.setText(
-                                String.format(Locale.US, "Hệ số Chuỗi: +%d%% XP mỗi việc!", bonusPct));
-                    } else {
-                        tvDashboardStreakMultiplier.setText("Đạt Streak 3 ngày để nhận +10% XP");
-                    }
-                }
-                if (tvDashboardStreakEncouragement != null) {
-                    tvDashboardStreakEncouragement.setVisibility(currentStreak == 0 ? View.VISIBLE : View.GONE);
                 }
                 if (currentStreak > 0 && ivDashboardStreakFlame != null) {
                     ivDashboardStreakFlame.setScaleX(0.75f);
